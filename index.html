@@ -418,6 +418,34 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
 .r2{display:flex;justify-content:space-between;align-items:center;gap:10px}
 a.title{text-decoration:none;color:var(--acc)}a.title:hover{text-decoration:underline}
 .ppill{margin-left:6px}
+/* search */
+.sidesearch{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 14px;padding:9px 10px;border-radius:8px;border:1px solid #ffffff26;background:#ffffff12;color:#c6d1e8;font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.sidesearch:hover{background:#ffffff1f;color:#fff}
+.sidesearch kbd{margin-left:auto;font:600 11px/18px inherit;padding:0 6px;border-radius:5px;background:#ffffff1f;color:#dbe3f4}
+dialog.search{width:min(640px,calc(100% - 24px));max-height:calc(100dvh - 48px);margin-top:min(12vh,90px);overflow-y:auto}
+dialog.search form{gap:12px;padding:16px}
+.sbox{display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-radius:10px;padding:4px 6px 4px 12px;background:var(--panel);color:var(--mut)}
+.sbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px var(--accBg)}
+.sbox input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:8px 0}
+.sbox input::-webkit-search-cancel-button{display:none}
+.shint{font-size:13px;color:var(--mut);margin:0 2px}
+.sai{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:14px 16px;display:grid;gap:10px}
+.sai .lbl{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.sai .ans{font-size:15px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.sai .ans.err{color:var(--ink2)}
+.sai .refs{display:flex;flex-wrap:wrap;gap:6px}
+.sai .refs button{border:1px solid var(--line2);background:var(--panel);color:var(--ink2);border-radius:999px;padding:4px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sai .refs button:hover{border-color:var(--acc);color:var(--acc)}
+.sai .dots{display:inline-flex;gap:4px}.sai .dots i{width:6px;height:6px;border-radius:50%;background:var(--acc);opacity:.3;animation:sdot 1s infinite}
+.sai .dots i:nth-child(2){animation-delay:.15s}.sai .dots i:nth-child(3){animation-delay:.3s}
+@keyframes sdot{50%{opacity:1}}
+.sres{display:grid;gap:12px}
+.sgrp h4{margin:0 0 4px;padding:0 4px;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.sgrp button{display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;font:inherit;padding:8px 10px;border-radius:8px;cursor:pointer}
+.sgrp button:hover,.sgrp button.on{background:var(--accBg)}
+.sgrp b{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.sgrp small{display:block;font-size:12px;color:var(--mut);margin-top:1px;overflow-wrap:anywhere}
+.snone{padding:10px 4px;font-size:14px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -448,6 +476,7 @@ a.title{text-decoration:none;color:var(--acc)}a.title:hover{text-decoration:unde
 <div class="app">
   <aside class="side">
     <div class="logo"><div class="mark">SW</div><div><b>SiWi board hub</b><span>AZA high board</span></div></div>
+    <button type="button" class="sidesearch" data-act="search" id="sideSearch" hidden><svg width="18" height="18"><use href="#i-search"/></svg>Search or ask<kbd>/</kbd></button>
     <nav class="nav" id="nav">
       <a href="#" data-v="home"><svg width="18" height="18"><use href="#i-home"/></svg>Overview</a>
       <a href="#" data-v="tasks"><svg width="18" height="18"><use href="#i-check"/></svg>Tasks<span class="count" id="navTasks" hidden></span></a>
@@ -471,6 +500,7 @@ a.title{text-decoration:none;color:var(--acc)}a.title:hover{text-decoration:unde
   <div>
     <header class="topbar">
       <div class="mark">SW</div><b>SiWi board hub</b>
+      <button type="button" class="iconbtn" data-act="search" aria-label="Search" id="topSearch" hidden><svg width="20" height="20"><use href="#i-search"/></svg></button>
       <button type="button" class="iconbtn" data-act="signout" aria-label="Sign out" id="topOut" hidden><svg width="20" height="20"><use href="#i-out"/></svg></button>
     </header>
 
@@ -834,6 +864,13 @@ a.title{text-decoration:none;color:var(--acc)}a.title:hover{text-decoration:unde
   <div class="foot"><button type="button" class="btn danger left" id="pDel" hidden>Delete</button><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="pSave">Add prospect</button></div>
 </form></dialog>
 
+<dialog id="dSearch" class="search"><form method="dialog" id="fSearch">
+  <div class="sbox"><svg width="18" height="18"><use href="#i-search"/></svg><input id="sQ" type="search" autocomplete="off" enterkeyhint="search" maxlength="300" placeholder="Search or ask a question" aria-label="Search the board hub"><button class="btn pri sm" id="sAsk">Ask AI</button></div>
+  <p class="shint" id="sHint"></p>
+  <div class="sai" id="sAi" hidden></div>
+  <div class="sres" id="sRes"></div>
+</form></dialog>
+
 <dialog id="dDetail" class="detail"><form method="dialog" id="fDetail">
   <div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1"><span class="pill" id="xKind"></span><h2 id="xName" style="margin-top:8px"></h2></div></div>
   <div class="meta"><div><svg width="16" height="16"><use href="#i-cal"/></svg><span id="xWhen"></span></div><div id="xWhereRow"><svg width="16" height="16"><use href="#i-pin"/></svg><span id="xWhere"></span></div><div id="xNoteRow"><svg width="16" height="16"><use href="#i-meet"/></svg><span id="xNote"></span></div><div id="xOwnerRow"><svg width="16" height="16"><use href="#i-users"/></svg><span id="xPlanner"></span></div></div>
@@ -935,6 +972,7 @@ let S=emptyS();
 let SHEET='',APPURL='',calM=TODAY.slice(0,7),calSel=TODAY,eMode='month';
 let JOINED=[],roleSel='',hbRole='',bf='all',budEditing=null,nwAll=false,pf='all',pq='',proEditing=null,nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return ''};
+let AIOK=false;
 let me='',auth={name:ls('siwi-name'),pin:ls('siwi-pin')};
 const signedIn=()=>!!(auth.name&&auth.pin);
 
@@ -967,7 +1005,7 @@ function failMsg(e){
 }
 async function refresh(){
   if(!signedIn()){gate('');return}
-  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];S=norm(d);loaded=true;$('#gate').hidden=true;note('');render()}
+  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];AIOK=!!d.ai;S=norm(d);loaded=true;$('#gate').hidden=true;note('');render()}
   catch(e){if(!failMsg(e))note("The board's data can't be reached right now. It will try again in a few seconds.")}
 }
 async function save(local,fn,...a){
@@ -1062,7 +1100,7 @@ const taskSort=(a,b)=>{const k=t=>(open(t)?'0':'1')+prio(t)+(okDate(t.due)?t.due
 // render
 function renderShell(){
   const m=me?member(me):null;
-  $('#sideFoot').hidden=!me;$('#topOut').hidden=!me;
+  $('#sideFoot').hidden=!me;$('#topOut').hidden=!me;$('#sideSearch').hidden=!me;$('#topSearch').hidden=!me;
   $('#sideAv').outerHTML='<span class="av" id="sideAv" style="background:'+color(me)+'">'+esc(initials(me))+'</span>';
   $('#sideName').textContent=me||'';$('#sideRole').textContent=m&&m.role||'';
   const mine=S.tasks.filter(t=>open(t)&&me&&nkey(t.owner)===nkey(me)).length;
@@ -1642,6 +1680,95 @@ $('#rsDel').addEventListener('click',()=>{const r=S.resources.find(x=>x.id===res
 
 function render(){renderComments();renderShell();renderHome();renderNews();renderTasks();renderMeetings();renderEvents();renderProspects();renderBudget();renderRoles();renderMembers();renderIdeas();renderVotes();renderProposals();renderResources();renderAttendance();if($('#dDetail').open&&ckEvent)renderChecklist()}
 
+
+// search: instant results from the hub, and AI answers from the server
+const sDay=d=>okDate(d)?fmt(d,{month:'short',day:'numeric'}):'';
+const sGo=(v,f)=>{closeDlg($('#dSearch'));show(v);scrollTo(0,0);$('#main').scrollTop=0;if(f)f()};
+const sMeet=m=>{if(okDate(m)){cur=m;filled='';nFilled=''}sGo('meetings',()=>renderMeetings())};
+const sEvent=id=>{const e=S.events.find(x=>x.id===id);sGo('events',e?()=>openDetail('e:'+e.id):null)};
+const sRole=r=>sGo('roles',()=>{if(r)roleSel=r;renderRoles()});
+const SDEF=[
+ ['tasks','Tasks',t=>t.title,t=>[t.owner||'No owner',t.due?'due '+sDay(t.due):'',t.status==='done'?'done':''].filter(Boolean).join(' · '),t=>t.notes,t=>sGo('tasks',()=>taskDialog(t))],
+ ['events','Calendar',e=>e.name,e=>[sDay(e.date),e.type==='blackout'?'blackout':'',e.owner?'planner '+e.owner:''].filter(Boolean).join(' · '),e=>e.note,e=>sEvent(e.id)],
+ ['proposals','Event ideas',p=>p.name,p=>[sDay(p.date),p.status==='approved'?'approved':p.status==='declined'?'declined':'waiting on the Godol',p.by].filter(Boolean).join(' · '),p=>p.pitch,p=>p.event?sEvent(p.event):sGo('events')],
+ ['notes','Meeting notes',n=>'Notes from '+sDay(n.meeting||n.id),n=>n.by?'last edit '+n.by:'',n=>n.text,n=>sMeet(n.meeting||n.id)],
+ ['agenda','Agenda',a=>a.text,a=>'meeting '+sDay(a.meeting),a=>'',a=>sMeet(a.meeting)],
+ ['votes','Votes',v=>v.question,v=>String(v.options||'').split('\n').join(', '),v=>'',v=>sGo('votes')],
+ ['resources','Resources',r=>r.title,r=>[r.category,r.note].filter(Boolean).join(' · '),r=>r.url,r=>sGo('resources')],
+ ['recaps','Event recaps',r=>{const e=S.events.find(x=>x.id===r.event);return 'Recap: '+(e?e.name:'event')},r=>r.count?r.count+' came':'',r=>r.went+' '+r.change,r=>sEvent(r.event)],
+ ['checklist','Event checklists',c=>c.text,c=>{const e=S.events.find(x=>x.id===c.event);return [e?e.name:'',c.owner,c.done?'done':''].filter(Boolean).join(' · ')},c=>'',c=>sEvent(c.event)],
+ ['news','Announcements',n=>String(n.text||'').split('\n')[0],n=>n.by||'',n=>n.text,n=>sGo('home')],
+ ['prospects','Prospects',p=>p.name,p=>[p.grade?p.grade+' grade':'',p.school,p.owner].filter(Boolean).join(' · '),p=>p.notes,p=>sGo('prospects',()=>prospectDialog(p))],
+ ['budget','Budget',b=>b.what||'Entry',b=>[(b.kind==='in'?'+':'-')+money(amtOf(b)),sDay(b.date),b.category].filter(Boolean).join(' · '),b=>b.event+' '+b.who,b=>sGo('budget',()=>budgetDialog(b))],
+ ['goals','Role goals',g=>g.text,g=>g.role||'',g=>'',g=>sRole(g.role)],
+ ['handbook','Role handbooks',h=>(h.role||'Role')+' handbook',h=>'',h=>h.text,h=>sRole(h.role)],
+ ['requests','Feature ideas',r=>r.text,r=>r.by||'',r=>'',r=>sGo('ideas')],
+ ['members','Board',m=>m.name,m=>m.role||'',m=>'',m=>sGo('board')]
+];
+const SCOL={ideas:'requests'};
+function sFind(q){
+  const words=nkey(q).split(' ').filter(Boolean);if(!words.length)return [];
+  const out=[];
+  SDEF.forEach(([col,label,ti,su,ex,go])=>{
+    const hits=[];
+    (S[col]||[]).forEach(x=>{
+      const t=String(ti(x)||''),sub=String(su(x)||''),all=(t+' '+sub+' '+(ex(x)||'')).toLowerCase();
+      if(!words.every(w=>all.includes(w)))return;
+      const tl=t.toLowerCase(),ql=words.join(' ');
+      hits.push({x,t,sub,go,sc:(tl.startsWith(ql)?3:tl.includes(ql)?2:words.every(w=>tl.includes(w))?1:0)});
+    });
+    hits.sort((a,b)=>b.sc-a.sc);
+    if(hits.length)out.push({label,hits:hits.slice(0,5),more:hits.length-5});
+  });
+  return out;
+}
+let sList=[],sSeq=0;
+function sRender(){
+  const q=$('#sQ').value.trim();
+  $('#sHint').textContent=q?'':(AIOK?'Type to find tasks, events, notes and more. Press Enter to ask AI, like "What’s due this week?"':'Type to find tasks, events, notes and more.'+(iAmGodol()?' AI answers are off until a Gemini key is added in Apps Script.':''));
+  $('#sHint').hidden=!!q;
+  const G=q?sFind(q):[];sList=[];
+  put($('#sRes'),!q?'':G.length?G.map(g=>'<div class="sgrp"><h4>'+esc(g.label)+'</h4>'+g.hits.map(h=>{sList.push(h);return '<button type="button" data-si="'+(sList.length-1)+'"><b>'+esc(h.t)+'</b>'+(h.sub?'<small>'+esc(h.sub)+'</small>':'')+'</button>'}).join('')+(g.more>0?'<small class="snone">'+g.more+' more</small>':'')+'</div>').join(''):'<p class="snone">Nothing matches that yet. Press Enter to ask AI.</p>');
+}
+function openSearch(){if(!me)return;$('#sQ').value='';$('#sAi').hidden=true;sSeq++;sRender();openDlg($('#dSearch'));setTimeout(()=>$('#sQ').focus(),30)}
+function sRef(r){
+  const i=String(r).indexOf(':');if(i<1)return null;
+  const col=SCOL[r.slice(0,i)]||r.slice(0,i),id=r.slice(i+1),d=SDEF.find(x=>x[0]===col);if(!d)return null;
+  const x=(S[col]||[]).find(y=>y.id===id);return x?{t:String(d[2](x)||d[1]),go:()=>d[5](x)}:null;
+}
+async function askAI(){
+  const q=$('#sQ').value.trim();if(!q)return;
+  const n=++sSeq,box=$('#sAi');box.hidden=false;
+  box.innerHTML='<div class="lbl">'+ic('star',13)+'AI answer</div><div class="ans"><span class="dots"><i></i><i></i><i></i></span></div>';
+  const fail=m=>{if(n!==sSeq)return;box.innerHTML='<div class="lbl">'+ic('star',13)+'AI answer</div><div class="ans err">'+esc(m)+'</div>'};
+  try{
+    const r=await call('askHub',auth,q);if(n!==sSeq)return;
+    const refs=(r&&Array.isArray(r.refs)?r.refs:[]).map(sRef).filter(Boolean);
+    box.innerHTML='<div class="lbl">'+ic('star',13)+'AI answer</div><div class="ans">'+esc(r&&r.answer||'')+'</div>'+(refs.length?'<div class="refs">'+refs.map((x,i)=>'<button type="button" data-ref="'+i+'">'+esc(x.t)+'</button>').join('')+'</div>':'');
+    box._refs=refs;
+  }catch(e){
+    const m=String(e&&e.message||e);
+    if(m.includes('BAD_LOGIN')||m.includes('LOCKED')&&!m.includes('AI')){closeDlg($('#dSearch'));failMsg(e);return}
+    if(m.includes('NO_AI'))return fail('AI answers aren’t switched on yet.'+(iAmGodol()?' To switch them on, add your Gemini key in Apps Script under Project Settings, Script properties, as GEMINI_KEY.':' The Godol can switch them on.')+' The results below still work.');
+    if(m.includes('AI_BUSY'))return fail('AI search is busy right now. Try again in a minute.');
+    if(m.includes('AI_KEY'))return fail('The AI key isn’t working.'+(iAmGodol()?' Check GEMINI_KEY in Apps Script.':' The Godol can check it.'));
+    if(m.includes('NETWORK'))return fail('The board hub can’t be reached right now. Check your connection.');
+    fail('AI search didn’t work this time. Try asking again.');
+  }
+}
+$('#fSearch').addEventListener('submit',e=>{e.preventDefault();askAI()});
+$('#sQ').addEventListener('input',()=>{sRender()});
+$('#sQ').addEventListener('keydown',e=>{if(e.key==='ArrowDown'){const b=$('#sRes button');if(b){e.preventDefault();b.focus()}}});
+$('#sRes').addEventListener('click',e=>{const b=e.target.closest('[data-si]');if(!b)return;const h=sList[+b.dataset.si];if(h)h.go(h.x)});
+$('#sRes').addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;const B=$$('#sRes button'),i=B.indexOf(document.activeElement);if(i<0)return;e.preventDefault();const j=i+(e.key==='ArrowDown'?1:-1);if(j<0)$('#sQ').focus();else if(B[j])B[j].focus()});
+$('#sAi').addEventListener('click',e=>{const b=e.target.closest('[data-ref]');if(!b)return;const r=($('#sAi')._refs||[])[+b.dataset.ref];if(r)r.go()});
+document.addEventListener('click',e=>{if(e.target.closest('[data-act=search]'))openSearch()});
+document.addEventListener('keydown',e=>{
+  if(!me||$$('dialog').some(d=>d.open))return;
+  const t=e.target,typing=t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+  if((e.key==='k'||e.key==='K')&&(e.metaKey||e.ctrlKey)||e.key==='/'&&!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();openSearch()}
+});
+
 // navigation
 function show(v){
   view=['home','tasks','meetings','events','votes','prospects','budget','roles','board','resources','ideas'].includes(v)?v:'home';
@@ -1767,7 +1894,7 @@ show('home');render();
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='22';
+const BUILD='23';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
