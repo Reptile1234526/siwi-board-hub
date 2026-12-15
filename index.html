@@ -130,6 +130,10 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
 .goals li.done .t{text-decoration:line-through;color:var(--mut)}
 .goals .t{font-size:14px;overflow-wrap:anywhere}
 
+/* signed-in mark */
+.joined{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ok);color:#fff;vertical-align:-3px;margin-left:6px;flex:none}
+.joined svg{width:11px;height:11px}
+
 /* month swipe */
 .calgrid{touch-action:pan-y}
 .calgrid.swl{animation:swl .22s ease-out}.calgrid.swr{animation:swr .22s ease-out}
@@ -802,7 +806,7 @@ const COLORS=['#2952cc','#0e7c66','#b54708','#7a2e98','#c4320a','#155eef','#0874
 const emptyS=()=>({members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[],rsvps:[],checklist:[],news:[],prospects:[],budget:[],goals:[],handbook:[]});
 let S=emptyS();
 let SHEET='',APPURL='',calM=TODAY.slice(0,7),calSel=TODAY,eMode='month';
-let roleSel='',hbRole='',bf='all',budEditing=null,nwAll=false,pf='all',pq='',proEditing=null,nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
+let JOINED=[],roleSel='',hbRole='',bf='all',budEditing=null,nwAll=false,pf='all',pq='',proEditing=null,nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return ''};
 let me='',auth={name:ls('siwi-name'),pin:ls('siwi-pin')};
 const signedIn=()=>!!(auth.name&&auth.pin);
@@ -831,7 +835,7 @@ function failMsg(e){
 }
 async function refresh(){
   if(!signedIn()){gate('');return}
-  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';S=norm(d);loaded=true;$('#gate').hidden=true;note('');render()}
+  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';JOINED=Array.isArray(d.joined)?d.joined.map(String):[];S=norm(d);loaded=true;$('#gate').hidden=true;note('');render()}
   catch(e){if(!failMsg(e))note("The board's data can't be reached right now. It will try again in a few seconds.")}
 }
 async function save(local,fn,...a){
@@ -1103,16 +1107,18 @@ function renderEvents(){
   $('#ePastBox').hidden=!past.length;$('#ePastSum').textContent='Past events ('+past.length+')';
   put($('#ePast'),past.map(e=>evRow(e)).join(''));
 }
+const hasJoined=n=>JOINED.some(j=>nkey(j)===nkey(n));
+const joinedMark=n=>hasJoined(n)?'<span class="joined" title="Has signed in" aria-label="Has signed in" role="img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>':'';
 function renderMembers(){
   const ms=members();
-  $('#bSub').textContent=ms.length+(ms.length===1?' member':' members');
+  $('#bSub').textContent=ms.length+(ms.length===1?' member':' members')+(loaded?' · '+ms.filter(m=>hasJoined(m.name)).length+' signed in':'');
   if(!loaded){$('#mList').innerHTML='<div class="card person"><div class="sk"></div><div class="sk" style="width:50%"></div></div>'.repeat(3);return}
   put($('#mList'),ms.length?ms.map(m=>{
     const last=okDate(m.oneOnOne)?m.oneOnOne:'';const ago=last?-daysTo(last):null;
     const oo=last?'Last one-on-one '+esc(fmt(last,{month:'short',day:'numeric'}))+(ago>30?' <span class="pill warn">Due</span>':''):'No one-on-one logged';
     const openN=S.tasks.filter(t=>open(t)&&nkey(t.owner)===nkey(m.name)).length;
     const self=nkey(m.name)===nkey(me);
-    return '<div class="card person" data-id="'+esc(m.id)+'"><div class="top">'+av(m.name,'lg')+'<div class="body"><b>'+esc(m.name)+(self?' <span class="pill acc">You</span>':'')+'</b><span>'+esc(m.role||'Board member')+'</span></div>'+(self?'':'<button class="del" type="button" data-act="del" aria-label="Remove '+esc(m.name)+' from board">'+ic('trash')+'</button>')+'</div>'
+    return '<div class="card person" data-id="'+esc(m.id)+'"><div class="top">'+av(m.name,'lg')+'<div class="body"><b>'+esc(m.name)+joinedMark(m.name)+(self?' <span class="pill acc">You</span>':'')+'</b><span>'+esc(m.role||'Board member')+'</span></div>'+(self?'':'<button class="del" type="button" data-act="del" aria-label="Remove '+esc(m.name)+' from board">'+ic('trash')+'</button>')+'</div>'
       +'<div class="meta"><div class="line">'+ic('mail')+'<input class="in sm" style="flex:1" type="email" data-f="email" aria-label="Email for '+esc(m.name)+'" placeholder="Add email for task alerts" maxlength="120" value="'+esc(m.email||'')+'"></div>'
       +'<div class="line">'+ic('check')+openN+(openN===1?' open task':' open tasks')+'</div>'
       +'<div class="line">'+ic('clock')+'<span>'+oo+'</span></div></div>'
@@ -1265,7 +1271,7 @@ function rolePanel(r){
       return '<li><span class="av none">'+ic('cal',14)+'</span><div class="body"><div class="title">'+esc(e.name)+'</div><div class="sub">'+esc(fmt(e.date,{weekday:'short',month:'short',day:'numeric'}))+(e.owner?' · '+esc(e.owner)+' planning':'')+(ck.length?' · checklist '+dn+'/'+ck.length:'')+'</div></div>'+(e.owner?'':'<div class="ctl"><span class="pill warn">No planner</span></div>')+'</li>'}).join(''):empty('No upcoming events','');
   if(k==='godol'){
     const rows=members().map(m=>{const t=S.tasks.filter(x=>open(x)&&nkey(x.owner)===nkey(m.name)),late=t.filter(x=>okDate(x.due)&&x.due<TODAY).length,ci=S.checkins.some(c=>c.cycle===NEXT&&nkey(c.name)===nkey(m.name));
-      return '<li>'+av(m.name)+'<div class="body"><div class="title">'+esc(m.name)+'</div><div class="sub">'+esc(m.role||'')+' · '+t.length+' open'+(late?', '+late+' overdue':'')+'</div></div><div class="ctl">'+(late?'<span class="pill warn">'+late+' late</span>':'')+'<span class="pill'+(ci?' st-joined':'')+'">'+(ci?'Checked in':'No check-in')+'</span></div></li>'}).join('');
+      return '<li>'+av(m.name)+'<div class="body"><div class="title">'+esc(m.name)+joinedMark(m.name)+'</div><div class="sub">'+esc(m.role||'')+' · '+t.length+' open'+(late?', '+late+' overdue':'')+'</div></div><div class="ctl">'+(late?'<span class="pill warn">'+late+' late</span>':'')+'<span class="pill'+(ci?' st-joined':'')+'">'+(ci?'Checked in':'No check-in')+'</span></div></li>'}).join('');
     return head('Board at a glance','For '+fmt(NEXT,{month:'short',day:'numeric'}))+'<ul class="rows">'+rows+'</ul>'+'<div class="rlinks">'+link('meetings','Meetings')+link('tasks','All tasks')+'</div>';
   }
   if(k==='sgan')return head('Upcoming programs',upcoming.length+' coming up')+'<ul class="rows">'+evRows(upcoming.slice(0,6))+'</ul><div class="rlinks">'+link('events','Calendar')+'</div>';
@@ -1405,7 +1411,7 @@ $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').
 show('home');render();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='16';
+const BUILD='17';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
