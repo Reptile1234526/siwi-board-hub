@@ -226,6 +226,12 @@ button.title:hover{color:var(--acc)}
 .rows .ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .rows .done .title{text-decoration:line-through;color:var(--mut)}
 @media(max-width:700px){.rows>li{flex-wrap:wrap}.rows .ctl{width:100%;justify-content:flex-start;padding-left:34px}}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.plist label{display:flex;align-items:center;gap:9px;border:1px solid var(--line2);border-radius:9px;padding:8px 10px;cursor:pointer;font-size:14px;min-height:40px}
+.plist label:has(input:checked){border-color:var(--brand);background:color-mix(in srgb,var(--brand) 8%,transparent)}
+.plist .none{color:var(--mut);font-size:14px}
+.pbtn{max-width:190px;overflow:hidden;text-overflow:ellipsis;justify-content:flex-start}
+.pbtn.empty{color:var(--mut)}
 .chk{appearance:none;width:20px;height:20px;border:1.5px solid var(--line2);border-radius:6px;background:var(--panel);display:grid;place-items:center;margin:0;flex:none;cursor:pointer}
 .chk:checked{background:var(--acc);border-color:var(--acc)}
 .chk:checked::after{content:"";width:10px;height:6px;border:2px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
@@ -786,9 +792,15 @@ dialog.search form{gap:12px;padding:16px}
     <div class="field"><label for="eDate">Date</label><input class="in" type="date" id="eDate" required></div>
     <div class="field"><label for="eType">Kind</label><select class="in" id="eType"><option value="event">Event</option><option value="blackout">Blackout date</option></select></div>
   </div>
-  <div class="field"><label for="eOwner">Planner</label><select class="in" id="eOwner"></select></div>
+  <div class="field"><label id="eOwnerL">Planners</label><div class="plist" id="eOwner" role="group" aria-labelledby="eOwnerL"></div></div>
   <div class="field"><label for="eNote">Notes</label><input class="in" id="eNote" maxlength="300" placeholder="Location, time or anything to know"></div>
   <div class="foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Add event</button></div>
+</form></dialog>
+
+<dialog id="dPlan"><form id="fPlan" method="dialog">
+  <h2 id="plTitle">Planners</h2>
+  <div class="plist" id="plList" role="group" aria-label="Planners"></div>
+  <div class="foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div>
 </form></dialog>
 
 <dialog id="dVote"><form id="fVote" method="dialog">
@@ -1066,6 +1078,14 @@ $('#sForm').addEventListener('submit',async e=>{e.preventDefault();
 // helpers
 const members=()=>S.members.slice().sort((a,b)=>(a.at||0)-(b.at||0));
 const names=()=>members().map(m=>String(m.name||'')).filter(Boolean);
+// An event can have several planners, kept in its owner field as "Name, Name".
+const plans=e=>String(e&&e.owner||'').split(/\s*,\s*/).map(x=>x.trim()).filter(Boolean);
+const planWord=e=>plans(e).length>1?'Planners':'Planner';
+const plansShort=e=>{const L=plans(e).map(x=>String(x).split(' ')[0]);return L.length<3?L.join(' and '):L.slice(0,-1).join(', ')+' and '+L[L.length-1]};
+const isPlanner=(e,n)=>plans(e).some(x=>nkey(x)===nkey(n));
+function planBoxes(sel){const n=names(),on=sel.map(nkey);sel.forEach(x=>{if(!n.some(y=>nkey(y)===nkey(x)))n.push(x)});
+  return n.length?n.map(x=>'<label><input type="checkbox" class="chk" value="'+esc(x)+'"'+(on.includes(nkey(x))?' checked':'')+'>'+esc(x)+'</label>').join(''):'<span class="none">Add board members first.</span>'}
+const pickedPlans=el=>Array.from(el.querySelectorAll('input:checked')).map(i=>i.value).join(', ');
 function ownerOpts(sel,blank){
   const n=names();if(sel&&!n.includes(sel))n.push(sel);
   return '<option value="">'+(blank||'No owner yet')+'</option>'+n.map(x=>'<option'+(x===sel?' selected':'')+'>'+esc(x)+'</option>').join('');
@@ -1202,9 +1222,9 @@ function ckBadge(e){const L=S.checklist.filter(c=>c.event===e.id);return L.lengt
 function evRow(e,compact){
   const bl=e.type==='blackout';
   return '<li class="'+(e.date<TODAY?'past':'')+'" data-id="'+esc(e.id)+'"><div class="dt"><span>'+esc(fmt(e.date,{month:'short'}))+'</span><b>'+esc(parse(e.date).getDate())+'</b></div>'
-    +'<div class="body"><button type="button" class="title" data-act="detail" data-key="e:'+esc(e.id)+'">'+esc(e.name)+'</button><div class="sub">'+esc(fmt(e.date,{weekday:'long'}))+(e.note?' · '+esc(e.note):'')+(compact&&e.owner?' · '+esc(e.owner):'')+attSub(e)+ckBadge(e)+recapBadge(e)+'</div></div>'
+    +'<div class="body"><button type="button" class="title" data-act="detail" data-key="e:'+esc(e.id)+'">'+esc(e.name)+'</button><div class="sub">'+esc(fmt(e.date,{weekday:'long'}))+(e.note?' · '+esc(e.note):'')+(compact&&e.owner?' · '+esc(plansShort(e)):'')+attSub(e)+ckBadge(e)+recapBadge(e)+'</div></div>'
     +(compact?(bl?'<span class="pill dark">Blackout</span>':'')
-      :'<div class="ctl">'+(bl?'<span class="pill dark">Blackout</span>':'<select class="in sm" data-f="owner" aria-label="Planner">'+ownerOpts(e.owner,'No planner yet')+'</select>')+'<button class="del" type="button" data-act="del" aria-label="Delete event">'+ic('trash')+'</button></div>')+'</li>';
+      :'<div class="ctl">'+(bl?'<span class="pill dark">Blackout</span>':'<button type="button" class="btn sm pbtn'+(plans(e).length?'':' empty')+'" data-act="planners" aria-label="Change planners" title="'+esc(plans(e).join(', ')||'No planner yet')+'">'+ic('users',14)+esc(plans(e).length?plansShort(e):'Add planners')+'</button>')+'<button class="del" type="button" data-act="del" aria-label="Delete event">'+ic('trash')+'</button></div>')+'</li>';
 }
 const GICON='<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3" fill="#fff" stroke="#4285f4" stroke-width="2"/><path d="M3 9h18" stroke="#4285f4" stroke-width="2"/><text x="12" y="18.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#4285f4" font-family="Arial">31</text></svg>';
 const AICON='<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#fff" stroke="#c7c7cc" stroke-width="1.5"/><path d="M3 9V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v2z" fill="#ff3b30"/><text x="12" y="18.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1c1c1e" font-family="Arial">31</text></svg>';
@@ -1224,7 +1244,7 @@ function gLink(it,series){
   const q=(k,v)=>'&'+k+'='+encodeURIComponent(v);
   let u='https://calendar.google.com/calendar/render?action=TEMPLATE';
   if(it.kind==='meeting'){const d=compact(series?NEXT:it.date);u+=q('text','SiWi board meeting')+q('dates',d+'T191500/'+d+'T201500')+q('ctz','America/Los_Angeles')+q('location',PLACE)+q('details','SiWi AZA high board meeting');if(series)u+=q('recur','RRULE:FREQ=WEEKLY;INTERVAL=2')}
-  else{u+=q('text',it.name)+q('dates',compact(it.date)+'/'+compact(addDays(it.date,1)));const det=[it.note,it.owner?'Planner: '+it.owner:''].filter(Boolean).join('\n');if(det)u+=q('details',det)}
+  else{u+=q('text',it.name)+q('dates',compact(it.date)+'/'+compact(addDays(it.date,1)));const det=[it.note,it.owner?planWord(it)+': '+plans(it).join(', '):''].filter(Boolean).join('\n');if(det)u+=q('details',det)}
   return u;
 }
 function aLink(it,series){
@@ -1244,7 +1264,7 @@ function openDetail(key){
   $('#xWhen').textContent=fmt(it.date,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+(m?', '+TIME:', all day');
   $('#xWhere').textContent=m?PLACE:'';$('#xWhereRow').hidden=!m;
   $('#xNote').textContent=it.note;$('#xNoteRow').hidden=!it.note;
-  $('#xPlanner').textContent=it.owner?'Planner: '+it.owner:'';$('#xOwnerRow').hidden=!it.owner;
+  $('#xPlanner').textContent=it.owner?planWord(it)+': '+plans(it).join(', '):'';$('#xOwnerRow').hidden=!it.owner;
   $('#xLinks').innerHTML=calLinks(it,false);
   $('#xSeries').hidden=!m;$('#xSeriesLinks').innerHTML=m?calLinks(it,true):'';
   $('#xDel').hidden=m;$('#xDel').dataset.key=key;
@@ -1260,7 +1280,7 @@ function renderChecklist(){
   $('#xCkTpl').parentNode.hidden=!!L.length;
   put($('#xCkList'),L.map(c=>'<li class="'+(c.done?'done':'')+'" data-id="'+esc(c.id)+'"><input class="chk" type="checkbox" data-f="done" aria-label="Done"'+(c.done?' checked':'')+'><span class="t">'+esc(c.text)+'</span><select class="in sm" data-f="owner" aria-label="Who\'s doing it">'+ownerOpts(c.owner,'Anyone')+'</select><button class="del" type="button" data-act="ckdel" aria-label="Delete step">'+ic('trash')+'</button></li>').join(''));
 }
-function addStep(text,i){const ev=S.events.find(x=>x.id===ckEvent);return db.add('checklist',{event:ckEvent,text,done:false,owner:ev&&ev.owner||'',by:me,at:Date.now()+(i||0)})}
+function addStep(text,i){const ev=S.events.find(x=>x.id===ckEvent);return db.add('checklist',{event:ckEvent,text,done:false,owner:ev&&plans(ev)[0]||'',by:me,at:Date.now()+(i||0)})}
 $('#xCkTpl').addEventListener('click',()=>{if(!ckEvent)return;CK_STEPS.forEach((t,i)=>addStep(t,i));toast('Standard steps added.')});
 $('#ckAdd').addEventListener('click',()=>{const t=$('#ckText').value.trim();if(!t||!ckEvent)return;addStep(t);$('#ckText').value=''});
 $('#ckText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#ckAdd').click()}});
@@ -1472,7 +1492,7 @@ function rolePanel(r){
   const head=(t,p)=>'<header><h2>'+esc(t)+'</h2>'+(p?'<span class="pill">'+esc(p)+'</span>':'')+'</header>';
   const upcoming=S.events.filter(e=>e.type!=='blackout'&&okDate(e.date)&&e.date>=TODAY).sort((a,b)=>a.date<b.date?-1:1);
   const evRows=L=>L.length?L.map(e=>{const ck=S.checklist.filter(c=>c.event===e.id),dn=ck.filter(c=>c.done===true||c.done==='yes').length;
-      return '<li><span class="av none">'+ic('cal',14)+'</span><div class="body"><div class="title">'+esc(e.name)+'</div><div class="sub">'+esc(fmt(e.date,{weekday:'short',month:'short',day:'numeric'}))+(e.owner?' · '+esc(e.owner)+' planning':'')+(ck.length?' · checklist '+dn+'/'+ck.length:'')+'</div></div>'+(e.owner?'':'<div class="ctl"><span class="pill warn">No planner</span></div>')+'</li>'}).join(''):empty('No upcoming events','');
+      return '<li><span class="av none">'+ic('cal',14)+'</span><div class="body"><div class="title">'+esc(e.name)+'</div><div class="sub">'+esc(fmt(e.date,{weekday:'short',month:'short',day:'numeric'}))+(e.owner?' · '+esc(plansShort(e))+' planning':'')+(ck.length?' · checklist '+dn+'/'+ck.length:'')+'</div></div>'+(e.owner?'':'<div class="ctl"><span class="pill warn">No planner</span></div>')+'</li>'}).join(''):empty('No upcoming events','');
   if(k==='godol'){
     const rows=members().map(m=>{const t=S.tasks.filter(x=>open(x)&&nkey(x.owner)===nkey(m.name)),late=t.filter(x=>okDate(x.due)&&x.due<TODAY).length,ci=S.checkins.some(c=>c.cycle===NEXT&&nkey(c.name)===nkey(m.name));
       return '<li>'+av(m.name)+'<div class="body"><div class="title">'+esc(m.name)+joinedMark(m.name)+'</div><div class="sub">'+esc(m.role||'')+' · '+t.length+' open'+(late?', '+late+' overdue':'')+'</div></div><div class="ctl">'+(late?'<span class="pill warn">'+late+' late</span>':'')+'<span class="pill'+(ci?' st-joined':'')+'">'+(ci?'Checked in':'No check-in')+'</span></div></li>'}).join('');
@@ -1486,8 +1506,8 @@ function rolePanel(r){
   if(k==='mazkir'){const last=S.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))[0],past=[...new Set(S.notes.map(n=>n.meeting))].filter(m=>okDate(m)&&m<=TODAY).sort().pop();
     return head('Minutes and updates')+stats([['Next meeting',fmt(NEXT,{month:'short',day:'numeric'})],['Last minutes',past?fmt(past,{month:'short',day:'numeric'}):'None yet'],['Announcements',S.news.length]])
       +(last?'<ul class="rows"><li>'+av(last.by)+'<div class="body"><div class="title">Latest announcement</div><div class="sub">'+esc(String(last.text).slice(0,120))+'</div></div></li></ul>':'')+'<div class="rlinks">'+link('meetings','Meeting notes')+link('home','Post an announcement')+'</div>'}
-  const hs=holders(r),mine=upcoming.filter(e=>hs.some(h=>nkey(h)===nkey(e.owner)));
-  return head('Events you are planning',mine.length?String(mine.length):'')+'<ul class="rows">'+(mine.length?evRows(mine):empty('Nothing on the calendar yet','Events where '+(hs[0]||'this role')+' is the planner show up here.'))+'</ul><div class="rlinks">'+link('events','Calendar')+'</div>';
+  const hs=holders(r),mine=upcoming.filter(e=>hs.some(h=>isPlanner(e,h)));
+  return head('Events you are planning',mine.length?String(mine.length):'')+'<ul class="rows">'+(mine.length?evRows(mine):empty('Nothing on the calendar yet','Events where '+(hs[0]||'this role')+' is a planner show up here.'))+'</ul><div class="rlinks">'+link('events','Calendar')+'</div>';
 }
 function renderRoles(){
   const roles=roleList(),mr=myRole(),hi=isHigh();
@@ -1689,7 +1709,7 @@ const sEvent=id=>{const e=S.events.find(x=>x.id===id);sGo('events',e?()=>openDet
 const sRole=r=>sGo('roles',()=>{if(r)roleSel=r;renderRoles()});
 const SDEF=[
  ['tasks','Tasks',t=>t.title,t=>[t.owner||'No owner',t.due?'due '+sDay(t.due):'',t.status==='done'?'done':''].filter(Boolean).join(' · '),t=>t.notes,t=>sGo('tasks',()=>taskDialog(t))],
- ['events','Calendar',e=>e.name,e=>[sDay(e.date),e.type==='blackout'?'blackout':'',e.owner?'planner '+e.owner:''].filter(Boolean).join(' · '),e=>e.note,e=>sEvent(e.id)],
+ ['events','Calendar',e=>e.name,e=>[sDay(e.date),e.type==='blackout'?'blackout':'',e.owner?(plans(e).length>1?'planners ':'planner ')+plans(e).join(', '):''].filter(Boolean).join(' · '),e=>e.note,e=>sEvent(e.id)],
  ['proposals','Event ideas',p=>p.name,p=>[sDay(p.date),p.status==='approved'?'approved':p.status==='declined'?'declined':'waiting on the Godol',p.by].filter(Boolean).join(' · '),p=>p.pitch,p=>p.event?sEvent(p.event):sGo('events')],
  ['notes','Meeting notes',n=>'Notes from '+sDay(n.meeting||n.id),n=>n.by?'last edit '+n.by:'',n=>n.text,n=>sMeet(n.meeting||n.id)],
  ['agenda','Agenda',a=>a.text,a=>'meeting '+sDay(a.meeting),a=>'',a=>sMeet(a.meeting)],
@@ -1811,8 +1831,11 @@ $('#fTask').addEventListener('submit',e=>{e.preventDefault();const title=$('#tTi
   else{db.add('tasks',Object.assign(f,{status:'todo',by:me,at:Date.now()}));toast(f.owner&&nkey(f.owner)!==nkey(me)&&(member(f.owner)||{}).email?'Task added. '+f.owner.split(' ')[0]+' will get an email.':'Task added.')}
   closeDlg($('#dTask'))});
 $('#tDel').addEventListener('click',()=>{const t=S.tasks.find(x=>x.id===editing);closeDlg($('#dTask'));if(t)removeItem('tasks',t)});
+let planFor='';
+$('#fPlan').addEventListener('submit',e=>{e.preventDefault();const ev=S.events.find(x=>x.id===planFor);closeDlg($('#dPlan'));if(!ev)return;const v=pickedPlans($('#plList'));if(v===plans(ev).join(', '))return;
+  db.update('events',ev.id,{owner:v});toast(v?'Planners saved: '+plansShort({owner:v})+'.':'Planners cleared.')});
 $('#fEv').addEventListener('submit',e=>{e.preventDefault();const n=$('#eName').value.trim(),d=$('#eDate').value;if(!n||!okDate(d))return;
-  db.add('events',{date:d,name:n,type:$('#eType').value,owner:$('#eOwner').value,note:$('#eNote').value.trim(),at:Date.now()});
+  db.add('events',{date:d,name:n,type:$('#eType').value,owner:pickedPlans($('#eOwner')),note:$('#eNote').value.trim(),at:Date.now()});
   ['#eName','#eDate','#eNote'].forEach(s=>$(s).value='');closeDlg($('#dEvent'));toast('Event added.')});
 $('#fMem').addEventListener('submit',e=>{e.preventDefault();const n=$('#mName').value.trim();if(!n)return;
   if(S.members.some(m=>nkey(m.name)===nkey(n))){toast(n+' is already on the board.');return}
@@ -1848,7 +1871,7 @@ $('#main').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act;
   if(a==='newTask'){taskDialog(null);return}
-  if(a==='newEvent'){$('#eOwner').innerHTML=ownerOpts('','No planner yet');openDlg($('#dEvent'));return}
+  if(a==='newEvent'){$('#eOwner').innerHTML=planBoxes([]);openDlg($('#dEvent'));return}
   if(a==='newMember'){openDlg($('#dMember'));return}
   if(a==='newProspect'){prospectDialog(null);return}
   if(a==='newBudget'){budgetDialog(null);return}
@@ -1868,6 +1891,7 @@ $('#main').addEventListener('click',e=>{
   if(a==='pcame'){const st=stageOf(item);db.update('prospects',id,{events:String((+item.events||0)+1),last:TODAY,status:st==='new'||st==='contacted'?'attended':st});toast('Logged. '+String(item.name).split(' ')[0]+' came to an event.');return}
   if(a==='toggle'){db.update('tasks',id,{status:b.checked?'done':'todo'});if(b.checked)toast('Nice. Task marked done.');return}
   if(a==='ibuilt'){const d=item.status!=='done';db.update('requests',id,{status:d?'done':''});toast(d?'Marked as built.':'Marked as not built yet.');return}
+  if(a==='planners'){planFor=id;$('#plTitle').textContent='Planners for '+(item.name||'this event');$('#plList').innerHTML=planBoxes(plans(item));openDlg($('#dPlan'));return}
   if(a==='del')removeItem(c,item);
   if(a==='oneonone'){db.update(c,id,{oneOnOne:TODAY});toast('One-on-one logged for today.')}
   if(a==='verifyme'){b.disabled=true;call('sendVerifyLink',auth).then(()=>toast('Check '+(item.email||'your email')+' for a link to verify it.')).catch(e=>{const m=String(e&&e.message||e);toast(m.includes('WAIT')?'A link was just sent. Wait a minute before asking for another.':m.includes('ALREADY_VERIFIED')?'Your email is already verified.':'That didn\'t send. Try again.');refresh()}).finally(()=>{b.disabled=false})}
@@ -1894,7 +1918,7 @@ show('home');render();
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='23';
+const BUILD='24';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
