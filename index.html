@@ -80,7 +80,7 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
   .topbar .mark{width:30px;height:30px;font-size:13px;border-radius:8px}
   .topbar b{flex:1;font-size:15px}
   .main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px 14px 96px}
-  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;bottom:calc(-1 * var(--gap,0px));z-index:6;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .tabbar a{display:grid;justify-items:center;gap:2px;padding:8px 0 7px;font-size:11px;font-weight:500;color:var(--mut);text-decoration:none}
   .tabbar a.on{color:var(--acc)}
 }
@@ -303,6 +303,7 @@ dialog .foot .left{margin-right:auto}
    Keep the header's words and buttons below it; only the navy fill sits under it. */
 @media (display-mode:standalone) and (max-width:820px){
   .topbar{padding-top:max(98px,calc(env(safe-area-inset-top) + 42px));padding-bottom:8px}
+  html.gapfix .tabbar{padding-bottom:6px;background:var(--bg)}
   .gate .brandside{padding-top:max(112px,calc(env(safe-area-inset-top) + 56px))}
 }
 
@@ -928,10 +929,11 @@ $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').
 show('home');render();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='9';
-// Home screen app on iPhone: iOS can end the page short of the bottom of the screen.
-// Measure the gap and push the tab bar down into it.
-function fitGap(){let g=0;const sa=matchMedia('(display-mode:standalone)').matches||navigator.standalone;if(sa&&innerHeight>innerWidth){g=Math.max(screen.height,screen.width)-innerHeight;if(g<0||g>90)g=0}document.documentElement.style.setProperty('--gap',g+'px')}
+const BUILD='10';
+// Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
+// and nothing can be drawn below that. When it does, the tab bar drops its extra bottom
+// space and takes the color of the strip below, so it reads as reaching the bottom.
+function fitGap(){let g=0;const sa=matchMedia('(display-mode:standalone)').matches||navigator.standalone;if(sa&&innerHeight>innerWidth){g=Math.max(screen.height,screen.width)-innerHeight;if(g<0||g>90)g=0}document.documentElement.classList.toggle('gapfix',g>0)}
 fitGap();addEventListener('resize',fitGap);addEventListener('orientationchange',()=>setTimeout(fitGap,300));
 async function checkUpdate(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==BUILD&&new URLSearchParams(location.search).get('v')!==v)location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
