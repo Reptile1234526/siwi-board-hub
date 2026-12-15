@@ -414,6 +414,7 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
   <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
   <symbol id="i-uplus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></symbol>
   <symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
 </svg>
 
@@ -429,6 +430,7 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
       <a href="#" data-v="budget"><svg width="18" height="18"><use href="#i-cash"/></svg>Budget</a>
       <a href="#" data-v="roles"><svg width="18" height="18"><use href="#i-star"/></svg>My role</a>
       <a href="#" data-v="board"><svg width="18" height="18"><use href="#i-users"/></svg>Board</a>
+      <a href="#" data-v="ideas"><svg width="18" height="18"><use href="#i-bulb"/></svg>Feature ideas</a>
     </nav>
     <div class="sidefoot" id="sideFoot" hidden>
       <div class="av" id="sideAv"></div>
@@ -647,9 +649,21 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
       <section id="v-board" hidden>
         <div class="ph">
           <div class="t"><h1>Board</h1><p id="bSub"></p></div>
-          <div class="acts"><button type="button" class="btn pri" data-act="newMember"><svg width="16" height="16"><use href="#i-plus"/></svg>Add member</button></div>
+          <div class="acts"><button type="button" class="btn" data-go="ideas"><svg width="16" height="16"><use href="#i-bulb"/></svg>Suggest a feature</button><button type="button" class="btn pri" data-act="newMember"><svg width="16" height="16"><use href="#i-plus"/></svg>Add member</button></div>
         </div>
         <div class="roster" id="mList" data-col="members"></div>
+      </section>
+
+      <!-- feature ideas -->
+      <section id="v-ideas" hidden>
+        <div class="ph"><div class="t"><h1>Feature ideas</h1><p id="idSub"></p></div></div>
+        <div class="card">
+          <form class="newsform" id="fIdea" style="border-top:0">
+            <textarea class="in" id="idText" maxlength="2000" placeholder="What should the board hub do? A new page, a button, something to fix" aria-label="Your feature idea"></textarea>
+            <div class="r"><span id="idHint"></span><button class="btn pri sm" id="idBtn">Send idea</button></div>
+          </form>
+          <ul class="rows news" id="idList" data-col="requests"></ul>
+        </div>
       </section>
     </main>
   </div>
@@ -801,9 +815,9 @@ const TODAY=iso(new Date());
 const FIRST='2027-01-19',TIME='7:15 to 8:15 PM',PLACE='Etz Chayim';
 const nextMeeting=from=>{let m=FIRST;while(m<from)m=addDays(m,14);return m};
 const NEXT=nextMeeting(TODAY);
-const COLS=['members','tasks','agenda','checkins','events','notes','rsvps','checklist','news','prospects','budget','goals','handbook'];
+const COLS=['members','tasks','agenda','checkins','events','notes','rsvps','checklist','news','prospects','budget','goals','handbook','requests'];
 const COLORS=['#2952cc','#0e7c66','#b54708','#7a2e98','#c4320a','#155eef','#087443','#a15c07','#6941c6','#c11574'];
-const emptyS=()=>({members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[],rsvps:[],checklist:[],news:[],prospects:[],budget:[],goals:[],handbook:[]});
+const emptyS=()=>({members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[],rsvps:[],checklist:[],news:[],prospects:[],budget:[],goals:[],handbook:[],requests:[]});
 let S=emptyS();
 let SHEET='',APPURL='',calM=TODAY.slice(0,7),calSel=TODAY,eMode='month';
 let JOINED=[],roleSel='',hbRole='',bf='all',budEditing=null,nwAll=false,pf='all',pq='',proEditing=null,nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
@@ -1311,14 +1325,34 @@ $('#fGoal').addEventListener('submit',e=>{e.preventDefault();const t=$('#gText')
 $('#hbText').addEventListener('input',()=>{$('#hbSave').disabled=false});
 $('#hbSave').addEventListener('click',()=>{if(!roleSel)return;db.set('handbook','hb_'+rkey(roleSel),{role:roleSel,text:$('#hbText').value,by:me,at:Date.now()});$('#hbSave').disabled=true;toast('Handoff notes saved.')});
 
-function render(){renderShell();renderHome();renderNews();renderTasks();renderMeetings();renderEvents();renderProspects();renderBudget();renderRoles();renderMembers();if($('#dDetail').open&&ckEvent)renderChecklist()}
+// feature ideas
+const godol=()=>members().find(m=>rkey(m.role)==='godol');
+const iAmGodol=()=>{const g=godol();return !!g&&nkey(g.name)===nkey(me)};
+function renderIdeas(){
+  const L=S.requests.slice().sort((a,b)=>((a.status==='done')-(b.status==='done'))||(b.at||0)-(a.at||0));
+  const g=godol(),gn=g?String(g.name).split(' ')[0]:'',gm=g&&/\S+@\S+\.\S+/.test(g.email||'');
+  const openN=L.filter(r=>r.status!=='done').length;
+  $('#idSub').textContent=loaded?(L.length?openN+(openN===1?' idea':' ideas')+' waiting · '+(L.length-openN)+' built':'Ideas for new pages, buttons or fixes in the board hub'):'';
+  $('#idHint').textContent=iAmGodol()?'Saved to the ideas list':gn?(gm?'Goes to '+gn+' by email':'Goes on the list for '+gn):'Saved to the ideas list';
+  if(!loaded){$('#idList').innerHTML=skel(1);return}
+  const god=iAmGodol();
+  put($('#idList'),L.length?L.map(r=>{const mine=nkey(r.by)===nkey(me),built=r.status==='done';
+    return '<li data-id="'+esc(r.id)+'">'+av(r.by)+'<div class="body"><div class="who">'+esc(r.by||'Someone')+'<small>'+esc(ago(r.at))+'</small>'+(built?' <span class="pill ok">Built</span>':'')+'</div><div class="txt">'+esc(r.text)+'</div></div>'
+      +(god||mine?'<div class="ctl">'+(god?'<button class="btn sm" type="button" data-act="ibuilt">'+(built?'Not built yet':'Mark built')+'</button>':'')+'<button class="del" type="button" data-act="del" aria-label="Delete idea">'+ic('trash')+'</button></div>':'')+'</li>'}).join(''):empty('No ideas yet','Suggest the first one above.'));
+}
+$('#fIdea').addEventListener('submit',e=>{e.preventDefault();const t=$('#idText').value.trim();if(!t||!me)return;
+  db.add('requests',{text:t,by:me,status:'',at:Date.now(),_notify:true});$('#idText').value='';
+  const g=godol();toast(g&&!iAmGodol()?'Thanks. Your idea went to '+String(g.name).split(' ')[0]+'.':'Idea saved.')});
+$('#idText').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('#fIdea').requestSubmit?$('#fIdea').requestSubmit():$('#idBtn').click()}});
+
+function render(){renderShell();renderHome();renderNews();renderTasks();renderMeetings();renderEvents();renderProspects();renderBudget();renderRoles();renderMembers();renderIdeas();if($('#dDetail').open&&ckEvent)renderChecklist()}
 
 // navigation
 function show(v){
-  view=['home','tasks','meetings','events','prospects','budget','roles','board'].includes(v)?v:'home';
+  view=['home','tasks','meetings','events','prospects','budget','roles','board','ideas'].includes(v)?v:'home';
   $$('main section').forEach(s=>s.hidden=s.id!=='v-'+view);
   $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
-  $$('#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.v===view||(a.dataset.v==='roles'&&(view==='prospects'||view==='budget'))));
+  $$('#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.v===view||(a.dataset.v==='roles'&&(view==='prospects'||view==='budget'))||(a.dataset.v==='board'&&view==='ideas')));
 }
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-v],button[data-go]');if(!a||a.closest('#gate'))return;e.preventDefault();show(a.dataset.v||a.dataset.go);scrollTo(0,0);document.getElementById('main').scrollTop=0});
 document.addEventListener('click',e=>{if(e.target.closest('[data-act=signout]'))signOut('')});
@@ -1373,7 +1407,7 @@ $('#fCi').addEventListener('submit',async e=>{e.preventDefault();
 function removeItem(c,item){
   if(c==='members'&&nkey(item.name)===nkey(me)){toast('You can\'t remove yourself from the board.');return}
   const data=Object.assign({},item);delete data.id;undo={c,id:item.id,data};
-  toast(c==='members'?item.name+' removed.':c==='tasks'?'Task deleted.':c==='events'?'Event deleted.':c==='checklist'?'Step deleted.':c==='news'?'Announcement deleted.':c==='prospects'?item.name+' removed.':c==='budget'?'Entry deleted.':c==='goals'?'Goal deleted.':'Item deleted.',true);db.del(c,item.id);
+  toast(c==='members'?item.name+' removed.':c==='tasks'?'Task deleted.':c==='events'?'Event deleted.':c==='checklist'?'Step deleted.':c==='news'?'Announcement deleted.':c==='prospects'?item.name+' removed.':c==='budget'?'Entry deleted.':c==='goals'?'Goal deleted.':c==='requests'?'Idea deleted.':'Item deleted.',true);db.del(c,item.id);
 }
 $('#main').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
@@ -1395,6 +1429,7 @@ $('#main').addEventListener('click',e=>{
   if(a==='pcontact'){const st=stageOf(item);db.update('prospects',id,{last:TODAY,status:st==='new'?'contacted':st});toast('Logged. '+String(item.name).split(' ')[0]+' was reached out to today.');return}
   if(a==='pcame'){const st=stageOf(item);db.update('prospects',id,{events:String((+item.events||0)+1),last:TODAY,status:st==='new'||st==='contacted'?'attended':st});toast('Logged. '+String(item.name).split(' ')[0]+' came to an event.');return}
   if(a==='toggle'){db.update('tasks',id,{status:b.checked?'done':'todo'});if(b.checked)toast('Nice. Task marked done.');return}
+  if(a==='ibuilt'){const d=item.status!=='done';db.update('requests',id,{status:d?'done':''});toast(d?'Marked as built.':'Marked as not built yet.');return}
   if(a==='del')removeItem(c,item);
   if(a==='oneonone'){db.update(c,id,{oneOnOne:TODAY});toast('One-on-one logged for today.')}
 });
@@ -1411,7 +1446,7 @@ $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').
 show('home');render();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='17';
+const BUILD='18';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
