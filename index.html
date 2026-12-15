@@ -297,6 +297,15 @@ dialog h2{font-size:18px;font-weight:700}
 dialog .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:520px){dialog .row2{grid-template-columns:1fr}}
 dialog .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:4px}
+#dTask{max-height:calc(100dvh - 24px);overflow:auto}
+.hint{font-size:12.5px;color:var(--mut);line-height:1.4}
+.ccount{display:inline-block;margin-top:4px;border:0;background:none;padding:0;font-size:12.5px;font-weight:600;color:var(--acc);cursor:pointer}
+.cmlist{list-style:none;display:grid;gap:8px;margin:0;padding:0}
+.cmlist li{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.cmlist .b{flex:1;min-width:0}.cmlist .w{font-size:13px;font-weight:600}.cmlist .w small{font-weight:400;color:var(--mut);margin-left:6px}
+.cmlist .t{font-size:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+.cmlist .del{flex:none}
+.cmnew{display:flex;gap:8px;align-items:flex-end}.cmnew textarea.in{min-height:44px;flex:1}
 dialog .foot .left{margin-right:auto}
 
 /* toast */
@@ -685,11 +694,17 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
   <h2 id="dTaskH">New task</h2>
   <div class="field"><label for="tTitle">Task</label><input class="in" id="tTitle" required maxlength="200" placeholder="Book the room for Shabbat"></div>
   <div class="row2">
-    <div class="field"><label for="tOwner">Owner</label><select class="in" id="tOwner"></select></div>
+    <div class="field"><label for="tOwner">Owner</label><select class="in" id="tOwner"></select><small class="hint" id="tOwnerHint" hidden></small></div>
     <div class="field"><label for="tDue">Due date</label><input class="in" type="date" id="tDue"></div>
   </div>
-  <div class="field" id="tStatusF" hidden><label for="tStatus">Status</label><select class="in" id="tStatus"><option value="todo">To do</option><option value="doing">In progress</option><option value="done">Done</option></select></div>
+  <div class="row2">
+    <div class="field"><label for="tPrio">Priority</label><select class="in" id="tPrio"><option value="">Normal</option><option value="high">High</option><option value="low">Low</option></select></div>
+    <div class="field" id="tStatusF" hidden><label for="tStatus">Status</label><select class="in" id="tStatus"><option value="todo">To do</option><option value="doing">In progress</option><option value="done">Done</option></select></div>
+  </div>
   <div class="field"><label for="tNotes">Notes</label><textarea class="in" id="tNotes" maxlength="1000" placeholder="Details, links or contacts"></textarea></div>
+  <div class="field" id="tCmF" hidden><label for="tCmText">Comments</label><ul class="cmlist" id="tCmList"></ul>
+    <div class="cmnew"><textarea class="in" id="tCmText" maxlength="2000" rows="2" placeholder="Post an update on this task"></textarea><button type="button" class="btn" id="tCmPost">Post</button></div>
+    <small class="hint" id="tCmHint"></small></div>
   <div class="foot"><button type="button" class="btn danger left" id="tDel" hidden>Delete</button><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="tSave">Create task</button></div>
 </form></dialog>
 
@@ -835,9 +850,9 @@ const TODAY=iso(new Date());
 const FIRST='2027-01-19',TIME='7:15 to 8:15 PM',PLACE='Etz Chayim';
 const nextMeeting=from=>{let m=FIRST;while(m<from)m=addDays(m,14);return m};
 const NEXT=nextMeeting(TODAY);
-const COLS=['members','tasks','agenda','checkins','events','notes','rsvps','checklist','news','prospects','budget','goals','handbook','requests'];
+const COLS=['members','tasks','agenda','checkins','events','notes','rsvps','checklist','news','prospects','budget','goals','handbook','requests','comments'];
 const COLORS=['#2952cc','#0e7c66','#b54708','#7a2e98','#c4320a','#155eef','#087443','#a15c07','#6941c6','#c11574'];
-const emptyS=()=>({members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[],rsvps:[],checklist:[],news:[],prospects:[],budget:[],goals:[],handbook:[],requests:[]});
+const emptyS=()=>({members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[],rsvps:[],checklist:[],news:[],prospects:[],budget:[],goals:[],handbook:[],requests:[],comments:[]});
 let S=emptyS();
 let SHEET='',APPURL='',calM=TODAY.slice(0,7),calSel=TODAY,eMode='month';
 let JOINED=[],roleSel='',hbRole='',bf='all',budEditing=null,nwAll=false,pf='all',pq='',proEditing=null,nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
@@ -862,10 +877,11 @@ function signOut(msg){ls('siwi-pin',null);auth={name:auth.name,pin:''};me='';S=e
 function failMsg(e){
   const m=String(e&&e.message||e);
   if(m.includes('BAD_LOGIN')){signOut('That name and PIN don\'t match. Check both and try again, or set up your PIN if it\'s your first time.');return true}
+  if(m.includes('OWNER_LOCKED')){toast('Only the person who made this task, or the Godol, can change its owner.');refresh();return true}
+  if(m.includes('EMAIL_LOCKED')){toast('That email is verified, so it can\'t be changed here.');refresh();return true}
   if(m.includes('LOCKED')){signOut('Too many tries. Wait 10 minutes, then try again.');return true}
   if(m.includes('NOT_YOURS')){toast('You can only change your own posts.');refresh();return true}
   if(m.includes('NOT_SELF')){toast('You can\'t remove yourself from the board.');refresh();return true}
-  if(m.includes('EMAIL_LOCKED')){toast('That email is verified, so it can\'t be changed here.');refresh();return true}
   if(m.includes('BAD_EMAIL')){toast('That email doesn\'t look right. Check it and try again.');refresh();return true}
   return false;
 }
@@ -960,7 +976,8 @@ function dueBadge(t){
   if(d<=3)return '<span class="pill warn">Due in '+d+' days</span>';
   return '<span class="pill">Due '+esc(fmt(t.due,{month:'short',day:'numeric'}))+'</span>';
 }
-const taskSort=(a,b)=>{const k=t=>(open(t)?'0':'1')+(okDate(t.due)?t.due:'9');return k(a)<k(b)?-1:k(a)>k(b)?1:(a.at||0)-(b.at||0)};
+const prio=t=>t.priority==='high'?'0':t.priority==='low'?'2':'1';
+const taskSort=(a,b)=>{const k=t=>(open(t)?'0':'1')+prio(t)+(okDate(t.due)?t.due:'9');return k(a)<k(b)?-1:k(a)>k(b)?1:(a.at||0)-(b.at||0)};
 
 // render
 function renderShell(){
@@ -996,14 +1013,17 @@ function renderHome(){
   const missing=members().filter(m=>!S.checkins.some(c=>c.cycle===NEXT&&c.name===m.name)).map(m=>m.name);
   $('#hCheck').innerHTML='<div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:8px"><b>'+ci+' of '+mc+' checked in</b><span style="color:var(--mut)">'+pct+'%</span></div><div class="progress"><i style="width:'+pct+'%"></i></div>'+(missing.length&&mc?'<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:12px">'+missing.map(n=>av(n)).join('')+'</div><div style="font-size:13px;color:var(--mut);margin-top:6px">Still to check in</div>':'');
 }
+const canAssign=t=>!t||(!!t.by&&nkey(t.by)===nkey(me))||iAmGodol();
+const tComments=id=>S.comments.filter(c=>c.task===id).sort((a,b)=>(a.at||0)-(b.at||0));
+function prioPill(t){return t.priority==='high'&&open(t)?'<span class="pill bad">High</span>':t.priority==='low'&&open(t)?'<span class="pill">Low</span>':''}
 function taskRow(t){
   const st=s=>[['todo','To do'],['doing','In progress'],['done','Done']].map(([v,l])=>'<option value="'+v+'"'+(v===(s||'todo')?' selected':'')+'>'+l+'</option>').join('');
   return '<li class="'+(open(t)?'':'done')+'" data-id="'+esc(t.id)+'">'
     +'<input type="checkbox" class="chk" data-act="toggle" aria-label="Mark done"'+(open(t)?'':' checked')+'>'
-    +'<div class="body"><button type="button" class="title" data-act="edit">'+esc(t.title)+'</button>'+(t.notes?'<div class="sub">'+esc(String(t.notes).slice(0,140))+'</div>':'')+'</div>'
-    +'<div class="ctl">'+dueBadge(t)+av(t.owner)
+    +'<div class="body"><button type="button" class="title" data-act="edit">'+esc(t.title)+'</button>'+(t.notes?'<div class="sub">'+esc(String(t.notes).slice(0,140))+'</div>':'')+(()=>{const n=tComments(t.id).length;return n?'<button type="button" class="ccount" data-act="edit">'+n+(n===1?' comment':' comments')+'</button>':''})()+'</div>'
+    +'<div class="ctl">'+prioPill(t)+dueBadge(t)+av(t.owner)
     +'<select class="in sm st" data-f="status" data-s="'+esc(t.status||'todo')+'" aria-label="Status">'+st(t.status)+'</select>'
-    +'<select class="in sm" data-f="owner" aria-label="Owner">'+ownerOpts(t.owner)+'</select>'
+    +'<select class="in sm" data-f="owner" aria-label="Owner"'+(canAssign(t)?'':' disabled title="Only '+esc(t.by?String(t.by).split(' ')[0]+' or the Godol':'the Godol')+' can change the owner"')+'>'+ownerOpts(t.owner)+'</select>'
     +'<button class="del" type="button" data-act="del" aria-label="Delete task">'+ic('trash')+'</button></div></li>';
 }
 function renderTasks(){
@@ -1397,7 +1417,7 @@ $('#fIdea').addEventListener('submit',e=>{e.preventDefault();const t=$('#idText'
   const g=godol();toast(g&&!iAmGodol()?'Thanks. Your idea went to '+String(g.name).split(' ')[0]+'.':'Idea saved.')});
 $('#idText').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('#fIdea').requestSubmit?$('#fIdea').requestSubmit():$('#idBtn').click()}});
 
-function render(){renderShell();renderHome();renderNews();renderTasks();renderMeetings();renderEvents();renderProspects();renderBudget();renderRoles();renderMembers();renderIdeas();if($('#dDetail').open&&ckEvent)renderChecklist()}
+function render(){renderComments();renderShell();renderHome();renderNews();renderTasks();renderMeetings();renderEvents();renderProspects();renderBudget();renderRoles();renderMembers();renderIdeas();if($('#dDetail').open&&ckEvent)renderChecklist()}
 
 // navigation
 function show(v){
@@ -1418,12 +1438,25 @@ function taskDialog(t){
   editing=t?t.id:null;
   $('#dTaskH').textContent=t?'Edit task':'New task';$('#tSave').textContent=t?'Save changes':'Create task';
   $('#tTitle').value=t?t.title:'';$('#tNotes').value=t&&t.notes||'';$('#tDue').value=t&&okDate(t.due)?t.due:'';
-  $('#tOwner').innerHTML=ownerOpts(t?t.owner:'');
+  $('#tOwner').innerHTML=ownerOpts(t?t.owner:'');const ca=canAssign(t);$('#tOwner').disabled=!ca;
+  $('#tOwnerHint').hidden=ca;$('#tOwnerHint').textContent=ca?'':(t.by?'Only '+String(t.by).split(' ')[0]+' or the Godol':'Only the Godol')+' can change this.';
+  $('#tPrio').value=t&&(t.priority==='high'||t.priority==='low')?t.priority:'';
   $('#tStatusF').hidden=!t;$('#tStatus').value=t&&t.status||'todo';$('#tDel').hidden=!t;
+  $('#tCmF').hidden=!t;$('#tCmText').value='';renderComments();
   openDlg($('#dTask'));setTimeout(()=>$('#tTitle').focus(),30);
 }
+function renderComments(){
+  if(!editing||$('#tCmF').hidden)return;const t=S.tasks.find(x=>x.id===editing),L=tComments(editing);
+  put($('#tCmList'),L.map(c=>'<li data-cid="'+esc(c.id)+'">'+av(c.by)+'<div class="b"><div class="w">'+esc(c.by||'Someone')+'<small>'+esc(ago(c.at))+'</small></div><div class="t">'+esc(c.text)+'</div></div>'+(nkey(c.by)===nkey(me)||iAmGodol()?'<button class="del" type="button" data-cdel aria-label="Delete comment">'+ic('trash')+'</button>':'')+'</li>').join(''));
+  const who=[t&&t.owner,t&&t.by].filter((n,i,a)=>n&&nkey(n)!==nkey(me)&&a.findIndex(x=>nkey(x)===nkey(n))===i&&(member(n)||{}).email).map(n=>String(n).split(' ')[0]);
+  $('#tCmHint').textContent=who.length?who.join(' and ')+' will get an email when you post.':L.length?'':'No comments yet.';
+}
+$('#tCmPost').addEventListener('click',()=>{const x=$('#tCmText').value.trim();if(!x||!editing)return;
+  db.add('comments',{task:editing,text:x,by:me,at:Date.now()});$('#tCmText').value='';renderComments();toast('Comment posted.')});
+$('#tCmList').addEventListener('click',e=>{const b=e.target.closest('[data-cdel]');if(!b)return;const id=b.closest('[data-cid]').dataset.cid;db.del('comments',id);renderComments()});
 $('#fTask').addEventListener('submit',e=>{e.preventDefault();const title=$('#tTitle').value.trim();if(!title)return;
-  const f={title,owner:$('#tOwner').value,due:$('#tDue').value,notes:$('#tNotes').value.trim()};
+  const f={title,owner:$('#tOwner').value,due:$('#tDue').value,notes:$('#tNotes').value.trim(),priority:$('#tPrio').value};
+  if(editing&&$('#tOwner').disabled)delete f.owner;
   if(editing){f.status=$('#tStatus').value;db.update('tasks',editing,f);toast('Task saved.')}
   else{db.add('tasks',Object.assign(f,{status:'todo',by:me,at:Date.now()}));toast(f.owner&&nkey(f.owner)!==nkey(me)&&(member(f.owner)||{}).email?'Task added. '+f.owner.split(' ')[0]+' will get an email.':'Task added.')}
   closeDlg($('#dTask'))});
@@ -1508,7 +1541,7 @@ show('home');render();
   if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='20';
+const BUILD='21';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
