@@ -98,6 +98,11 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
 #sheetFrame{display:block;width:100%;height:70vh;min-height:420px;border:0;background:#fff}
 .sheetnone{padding:18px;color:var(--mut);margin:0}
 
+/* meeting notes */
+textarea.notes{width:100%;min-height:200px;resize:vertical;line-height:1.5}
+#nBy{margin-top:8px;font-size:12px;color:var(--mut)}
+.xrow{flex-wrap:wrap}.xrow #xTitle{flex:1 1 100%}.xrow select,.xrow input[type=date]{flex:1 1 140px}
+
 /* page header */
 .ph{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:20px}
 .ph .t{flex:1 1 260px}
@@ -433,6 +438,22 @@ dialog .foot .left{margin-right:auto}
             </div>
           </div>
         </div>
+        <div class="grid2 even" style="margin-top:18px">
+          <div class="card">
+            <header><h2>Meeting notes</h2><span class="pill" id="nState"></span></header>
+            <div class="pad"><textarea class="in notes" id="nText" rows="9" maxlength="8000" aria-label="Meeting notes" placeholder="What did the board talk about and decide?"></textarea><div class="sub" id="nBy"></div></div>
+          </div>
+          <div class="card">
+            <header><h2>Action items</h2><span class="pill" id="xCount"></span></header>
+            <ul class="rows" id="xList" data-col="tasks"></ul>
+            <form class="addrow xrow" id="fX">
+              <input class="in" id="xTitle" placeholder="Add an action item" required maxlength="200" aria-label="Action item">
+              <select class="in" id="xOwner" aria-label="Owner"></select>
+              <input class="in" id="xDue" type="date" aria-label="Due date">
+              <button class="btn pri">Add</button>
+            </form>
+          </div>
+        </div>
       </section>
 
       <!-- events -->
@@ -585,11 +606,11 @@ const TODAY=iso(new Date());
 const FIRST='2027-01-19',TIME='7:15 to 8:15 PM',PLACE='Etz Chayim';
 const nextMeeting=from=>{let m=FIRST;while(m<from)m=addDays(m,14);return m};
 const NEXT=nextMeeting(TODAY);
-const COLS=['members','tasks','agenda','checkins','events'];
+const COLS=['members','tasks','agenda','checkins','events','notes'];
 const COLORS=['#2952cc','#0e7c66','#b54708','#7a2e98','#c4320a','#155eef','#087443','#a15c07','#6941c6','#c11574'];
-let S={members:[],tasks:[],agenda:[],checkins:[],events:[]};
+let S={members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[]};
 let SHEET='',APPURL='',calM=TODAY.slice(0,7),calSel=TODAY,eMode='month';
-let loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
+let nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return ''};
 let me='',auth={name:ls('siwi-name'),pin:ls('siwi-pin')};
 const signedIn=()=>!!(auth.name&&auth.pin);
@@ -607,7 +628,7 @@ function norm(d){
   COLS.forEach(c=>{o[c]=(d&&d[c]||[]).map(x=>Object.assign({},x,{at:Number(x.at)||0},c==='agenda'?{done:!!x.done&&x.done!=='FALSE'&&x.done!=='false'}:{}))});
   return o;
 }
-function signOut(msg){ls('siwi-pin',null);auth={name:auth.name,pin:''};me='';S={members:[],tasks:[],agenda:[],checkins:[],events:[]};loaded=false;render();gate(msg||'')}
+function signOut(msg){ls('siwi-pin',null);auth={name:auth.name,pin:''};me='';S={members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[]};loaded=false;render();gate(msg||'')}
 function failMsg(e){
   const m=String(e&&e.message||e);
   if(m.includes('BAD_LOGIN')){signOut('That name and PIN don\'t match. Check both and try again, or set up your PIN if it\'s your first time.');return true}
@@ -757,6 +778,18 @@ function renderMeetings(){
   if(key!==filled&&!$('#fCi').contains(document.activeElement)){$('#cDone').value=mine?String(mine.done||''):'';$('#cStuck').value=mine?String(mine.stuck||''):'';filled=key}
   $('#cBtn').textContent=!me?'Sign in first':mine?'Update check-in':'Post check-in';
   $('#ciState').textContent=mine?'Posted':'Not posted';$('#ciState').className='pill '+(mine?'ok':'warn');
+  // notes
+  const nt=S.notes.find(n=>n.meeting===cur);
+  const nkeyv=cur+'|'+(nt?nt.at:'');
+  if(nkeyv!==nFilled&&document.activeElement!==$('#nText')){$('#nText').value=nt?String(nt.text||''):'';nFilled=nkeyv}
+  if(!nDirty){$('#nState').textContent=nt&&nt.text?'Saved':'';$('#nState').className='pill'+(nt&&nt.text?' ok':'')}
+  $('#nBy').textContent=nt&&nt.by&&nt.text?'Last edited by '+nt.by+(nt.at?' · '+new Date(+nt.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):''):'';
+  // action items: tasks made from this meeting
+  const X=S.tasks.filter(t=>t.meeting===cur).sort((a,b)=>(a.at||0)-(b.at||0));
+  $('#xCount').textContent=X.filter(t=>!open(t)).length+'/'+X.length+' done';
+  if(!$('#fX').contains(document.activeElement))$('#xOwner').innerHTML=ownerOpts($('#xOwner').value,'Owner');
+  if(!loaded)$('#xList').innerHTML=skel(2);
+  else put($('#xList'),X.length?X.map(taskRow).join(''):empty('No action items yet','Add who\'s doing what, and they\'ll see it in their tasks.'));
   // board check-ins
   const ms=members();
   const extra=S.checkins.filter(c=>c.cycle===cur&&!ms.some(m=>m.name===c.name));
@@ -910,6 +943,17 @@ $('#tFilter').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('#tSearch').addEventListener('input',e=>{tq=e.target.value.trim().toLowerCase();renderTasks()});
 $('#fAg').addEventListener('submit',e=>{e.preventDefault();const t=$('#aText').value.trim();if(!t)return;
   db.add('agenda',{text:t,meeting:cur,done:false,by:me,at:Date.now()});$('#aText').value=''});
+function saveNotes(){clearTimeout(nTimer);if(!nDirty||!me)return;nDirty=false;const text=$('#nText').value,at=Date.now();nFilled=nMeet+'|'+at;
+  db.set('notes',nMeet,{meeting:nMeet,text,by:me,at}).then(ok=>{$('#nState').textContent=ok?'Saved':'Not saved';$('#nState').className='pill '+(ok?'ok':'warn')})}
+let nMeet=cur;
+$('#nText').addEventListener('focus',()=>{nMeet=cur});
+$('#nText').addEventListener('input',()=>{nDirty=true;nMeet=nMeet||cur;$('#nState').textContent='Editing';$('#nState').className='pill';clearTimeout(nTimer);nTimer=setTimeout(saveNotes,1500)});
+$('#nText').addEventListener('blur',saveNotes);
+addEventListener('pagehide',saveNotes);
+$('#fX').addEventListener('submit',e=>{e.preventDefault();const title=$('#xTitle').value.trim();if(!title)return;
+  const f={title,owner:$('#xOwner').value,due:$('#xDue').value,notes:'From the '+fmt(cur,{month:'long',day:'numeric'})+' board meeting',meeting:cur,status:'todo',by:me,at:Date.now()};
+  db.add('tasks',f);$('#xTitle').value='';$('#xDue').value='';
+  toast(f.owner&&nkey(f.owner)!==nkey(me)&&(member(f.owner)||{}).email?'Action item added. '+f.owner.split(' ')[0]+' will get an email.':'Action item added to Tasks.')});
 $('#fCi').addEventListener('submit',async e=>{e.preventDefault();
   if(!me){gate('');return}
   const done=$('#cDone').value.trim(),stuck=$('#cStuck').value.trim();if(!done&&!stuck){toast('Write what\'s done or what\'s stuck first.');return}
@@ -950,7 +994,7 @@ $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').
 show('home');render();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='12';
+const BUILD='13';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
