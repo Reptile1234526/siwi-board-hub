@@ -930,6 +930,11 @@ $('#main').addEventListener('change',e=>{
 $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').hidden=true;if(u)db.set(u.c,u.id,u.data)});
 
 show('home');render();
+// Updates: phones keep a saved copy of this page for a while, so check a tiny version file
+// and reload onto the new version as soon as there is one.
+const BUILD='5';
+async function checkUpdate(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==BUILD&&new URLSearchParams(location.search).get('v')!==v)location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)}catch(e){}}
+checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 {refresh();setInterval(()=>{if(!document.hidden&&!busy&&signedIn()&&$('#gate').hidden&&!$$('dialog[open]').length)refresh()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&signedIn())refresh()})}
 }
 </script>
