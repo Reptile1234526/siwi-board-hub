@@ -776,6 +776,23 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
       <p class="gerr" id="gErr" hidden></p>
       <button class="btn pri" id="gBtn">Sign in</button>
       <button type="button" class="linkbtn" id="toSetup">First time? Set up your PIN</button>
+      <button type="button" class="linkbtn" id="toReset">Forgot your PIN?</button>
+    </form>
+    <form id="fgForm" class="gbox" hidden>
+      <h2>Reset your PIN</h2>
+      <p class="lead" id="fgLead">We'll email a 6-digit code to the address the board has for you.</p>
+      <div class="field"><label for="fgName">Name</label><input class="in" type="text" id="fgName" autocomplete="username" maxlength="60"></div>
+      <div id="fgStep2" hidden style="display:grid;gap:16px">
+        <div class="field"><label for="fgCode">Code from the email</label><input class="in" type="text" id="fgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits"></div>
+        <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="field"><label for="fgPin">New PIN</label><input class="in" type="password" id="fgPin" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="4 to 8 digits"></div>
+          <div class="field"><label for="fgPin2">Confirm PIN</label><input class="in" type="password" id="fgPin2" inputmode="numeric" autocomplete="new-password" maxlength="8"></div>
+        </div>
+      </div>
+      <p class="gerr" id="fgErr" hidden></p>
+      <button class="btn pri" id="fgBtn">Email me a code</button>
+      <button type="button" class="linkbtn" id="fgResend" hidden>Send a new code</button>
+      <button type="button" class="linkbtn" id="fgBack">Back to sign in</button>
     </form>
     <form id="sForm" class="gbox" hidden>
       <h2>Set up your PIN</h2>
@@ -866,10 +883,33 @@ const db={
 };
 
 // sign-in
-function gate(msg){$('#gate').hidden=false;$('#sForm').hidden=true;$('#gForm').hidden=false;$('#gName').value=auth.name||'';$('#gPin').value='';$('#gErr').textContent=msg;$('#gErr').hidden=!msg;setTimeout(()=>(auth.name?$('#gPin'):$('#gName')).focus(),50)}
-function setupView(msg){$('#gForm').hidden=true;$('#sForm').hidden=false;$('#sName').value=$('#sName').value||$('#gName').value;$('#sErr').textContent=msg||'';$('#sErr').hidden=!msg;setTimeout(()=>$('#sName').focus(),50)}
+function gate(msg){$('#gate').hidden=false;$('#sForm').hidden=true;$('#fgForm').hidden=true;$('#gForm').hidden=false;$('#gName').value=auth.name||'';$('#gPin').value='';$('#gErr').textContent=msg;$('#gErr').hidden=!msg;setTimeout(()=>(auth.name?$('#gPin'):$('#gName')).focus(),50)}
+function setupView(msg){$('#gForm').hidden=true;$('#fgForm').hidden=true;$('#sForm').hidden=false;$('#sName').value=$('#sName').value||$('#gName').value;$('#sErr').textContent=msg||'';$('#sErr').hidden=!msg;setTimeout(()=>$('#sName').focus(),50)}
 $('#toSetup').addEventListener('click',()=>setupView(''));
 $('#toSignIn').addEventListener('click',()=>gate(''));
+// forgot your PIN
+let fgSent=false;
+const FG_ERR={NOT_ON_BOARD:'That name isn\'t on the board. Check the spelling, or ask Avi.',NO_EMAIL:'The board doesn\'t have an email for you yet. Ask Avi to add it on the Board page, or to reset your PIN.',WAIT:'A code was just sent. Wait a minute before asking for another.',TOO_MANY_CODES:'Too many codes were sent. Try again in an hour.',LOCKED:'Too many tries. Wait 10 minutes, then try again.',BAD_RESET_CODE:'That code isn\'t right. Check the email and try again.',CODE_EXPIRED:'That code has run out. Send a new one.',BAD_PIN_FORMAT:'Your PIN needs to be 4 to 8 digits.'};
+function fgView(sent,msg,lead){$('#gForm').hidden=true;$('#sForm').hidden=true;$('#fgForm').hidden=false;fgSent=sent;
+  $('#fgStep2').hidden=!sent;$('#fgName').readOnly=sent;$('#fgResend').hidden=!sent;$('#fgBtn').textContent=sent?'Set new PIN and sign in':'Email me a code';
+  if(lead)$('#fgLead').textContent=lead;$('#fgErr').textContent=msg||'';$('#fgErr').hidden=!msg;setTimeout(()=>(sent?$('#fgCode'):$('#fgName')).focus(),50)}
+const fgFail=(err,sent)=>{const m=String(err&&err.message||err);const k=Object.keys(FG_ERR).find(k=>m.includes(k));fgView(sent,k?FG_ERR[k]:'That didn\'t work just now. Try again in a moment.')};
+async function fgSend(){const n=$('#fgName').value.trim();if(!n){fgView(false,'Type your name first.');return}
+  $('#fgBtn').disabled=true;$('#fgResend').disabled=true;
+  try{const to=await call('sendResetCode',n);$('#fgCode').value='';fgView(true,'','We sent a 6-digit code to '+(to||'your email')+'. It works for 15 minutes.')}
+  catch(err){fgFail(err,fgSent)}finally{$('#fgBtn').disabled=false;$('#fgResend').disabled=false}}
+$('#toReset').addEventListener('click',()=>{$('#fgName').value=$('#gName').value.trim();$('#fgName').readOnly=false;fgView(false,'','We\'ll email a 6-digit code to the address the board has for you.')});
+$('#fgBack').addEventListener('click',()=>gate(''));
+$('#fgResend').addEventListener('click',fgSend);
+$('#fgForm').addEventListener('submit',async e=>{e.preventDefault();if(!fgSent){fgSend();return}
+  const n=$('#fgName').value.trim(),c=$('#fgCode').value.replace(/\D/g,''),p=$('#fgPin').value.trim(),p2=$('#fgPin2').value.trim();
+  if(c.length!==6){fgView(true,'Type the 6-digit code from the email.');return}
+  if(!/^\d{4,8}$/.test(p)){fgView(true,'Your PIN needs to be 4 to 8 digits.');return}
+  if(p!==p2){fgView(true,'The two PINs don\'t match.');return}
+  $('#fgBtn').disabled=true;$('#fgBtn').textContent='Saving…';
+  try{const name=await call('resetPin',n,c,p);auth={name:name||n,pin:p};ls('siwi-name',auth.name);ls('siwi-pin',p);['#fgCode','#fgPin','#fgPin2'].forEach(s=>$(s).value='');fgSent=false;await refresh();toast('Your new PIN is set.')}
+  catch(err){fgFail(err,true)}
+  finally{$('#fgBtn').disabled=false;if(fgSent)$('#fgBtn').textContent='Set new PIN and sign in'}});
 $('#gForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#gName').value.trim(),p=$('#gPin').value.trim();if(!n||!p)return;
   auth={name:n,pin:p};ls('siwi-name',n);ls('siwi-pin',p);$('#gErr').hidden=true;$('#gBtn').textContent='Signing in…';$('#gBtn').disabled=true;
   refresh().finally(()=>{$('#gBtn').textContent='Sign in';$('#gBtn').disabled=false})});
@@ -1446,7 +1486,7 @@ $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').
 show('home');render();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='18';
+const BUILD='19';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
