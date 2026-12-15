@@ -104,6 +104,32 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
 .pill.st-new{background:var(--accBg);color:var(--acc);border-color:transparent}
 .pill.st-joined{background:var(--okBg);color:var(--ok);border-color:transparent}
 
+/* budget */
+.amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+.amt.in{color:var(--ok)}.amt.out{color:var(--ink)}
+.kpi b.neg{color:var(--bad)}
+.bev>li{align-items:center}
+.bev .nums{display:flex;gap:14px;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bev .nums b{color:var(--ink);font-weight:600}
+@media(max-width:700px){.bev .nums{width:100%;padding-left:34px}}
+
+/* roles */
+.rchips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;margin:0 0 16px;scrollbar-width:none}
+.rchips::-webkit-scrollbar{display:none}
+.rchip{flex:none;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.rchip small{font-weight:500;color:var(--mut);margin-left:5px}
+.rchip.on{background:var(--acc);border-color:var(--acc);color:#fff}.rchip.on small{color:rgba(255,255,255,.8)}
+.rgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:980px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+.rgrid>div{display:grid;gap:18px;min-width:0}
+.rstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.rstats div{background:var(--panel);padding:14px 18px}.rstats span{display:block;font-size:12px;color:var(--mut);font-weight:600}.rstats b{display:block;font-size:22px;font-weight:700;margin-top:2px;letter-spacing:-.02em}
+.rlinks{display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line)}
+.hb textarea{width:100%;min-height:150px;resize:vertical;line-height:1.5;border:0;border-radius:0;padding:14px 18px;background:transparent;box-shadow:none}
+.hb .r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
+.goals li.done .t{text-decoration:line-through;color:var(--mut)}
+.goals .t{font-size:14px;overflow-wrap:anywhere}
+
 /* month swipe */
 .calgrid{touch-action:pan-y}
 .calgrid.swl{animation:swl .22s ease-out}.calgrid.swr{animation:swr .22s ease-out}
@@ -383,6 +409,8 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
   <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
   <symbol id="i-uplus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
 </svg>
 
 <div class="app">
@@ -394,6 +422,8 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
       <a href="#" data-v="meetings"><svg width="18" height="18"><use href="#i-meet"/></svg>Meetings</a>
       <a href="#" data-v="events"><svg width="18" height="18"><use href="#i-cal"/></svg>Calendar</a>
       <a href="#" data-v="prospects"><svg width="18" height="18"><use href="#i-uplus"/></svg>Prospects</a>
+      <a href="#" data-v="budget"><svg width="18" height="18"><use href="#i-cash"/></svg>Budget</a>
+      <a href="#" data-v="roles"><svg width="18" height="18"><use href="#i-star"/></svg>My role</a>
       <a href="#" data-v="board"><svg width="18" height="18"><use href="#i-users"/></svg>Board</a>
     </nav>
     <div class="sidefoot" id="sideFoot" hidden>
@@ -544,6 +574,55 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
         </div>
       </section>
 
+      <!-- roles -->
+      <section id="v-roles" hidden>
+        <div class="ph">
+          <div class="t"><h1 id="rTitle">My role</h1><p id="rSub"></p></div>
+        </div>
+        <div class="rchips" id="rChips" role="tablist" aria-label="Roles"></div>
+        <div class="rgrid">
+          <div>
+            <div class="card" id="rPanel"></div>
+            <div class="card">
+              <header><h2>Open tasks</h2><span class="pill" id="rTaskN"></span></header>
+              <ul class="rows" id="rTasks" data-col="tasks"></ul>
+            </div>
+          </div>
+          <div>
+            <div class="card">
+              <header><h2>Goals for the term</h2><span class="pill" id="rGoalN"></span></header>
+              <ul class="rows goals" id="rGoals" data-col="goals"></ul>
+              <form class="addrow" id="fGoal"><input class="in" id="gText" placeholder="Add a goal" required maxlength="200" aria-label="Goal"><button class="btn pri">Add</button></form>
+            </div>
+            <div class="card hb">
+              <header><h2>Handoff notes</h2></header>
+              <textarea class="in" id="hbText" maxlength="8000" placeholder="What the next person in this role should know: contacts, how things are done, what worked" aria-label="Handoff notes"></textarea>
+              <div class="r"><span id="hbMeta"></span><button type="button" class="btn sm" id="hbSave" disabled>Save</button></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- budget -->
+      <section id="v-budget" hidden>
+        <div class="ph">
+          <div class="t"><h1>Budget</h1><p id="budSub">Money the chapter takes in and spends</p></div>
+          <div class="acts"><button type="button" class="btn pri" data-act="newBudget"><svg width="16" height="16"><use href="#i-plus"/></svg>Add entry</button></div>
+        </div>
+        <div class="kpis" id="bKpis"></div>
+        <div class="card" id="bEvCard" style="margin-bottom:18px" hidden>
+          <header><h2>By event</h2></header>
+          <ul class="rows bev" id="bEvents"></ul>
+        </div>
+        <div class="card">
+          <header style="flex-wrap:wrap">
+            <h2>Entries</h2>
+            <div class="seg" id="bFilter" role="group" aria-label="Show" style="margin-left:auto"><button type="button" class="on" data-bf="all">All</button><button type="button" data-bf="in">In</button><button type="button" data-bf="out">Out</button><button type="button" data-bf="pending">Pending</button></div>
+          </header>
+          <ul class="rows" id="bList" data-col="budget"></ul>
+        </div>
+      </section>
+
       <!-- prospects -->
       <section id="v-prospects" hidden>
         <div class="ph">
@@ -577,7 +656,7 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
   <a href="#" data-v="tasks"><svg width="22" height="22"><use href="#i-check"/></svg>Tasks</a>
   <a href="#" data-v="meetings"><svg width="22" height="22"><use href="#i-meet"/></svg>Meetings</a>
   <a href="#" data-v="events"><svg width="22" height="22"><use href="#i-cal"/></svg>Calendar</a>
-  <a href="#" data-v="prospects"><svg width="22" height="22"><use href="#i-uplus"/></svg>Prospects</a>
+  <a href="#" data-v="roles"><svg width="22" height="22"><use href="#i-star"/></svg>My role</a>
   <a href="#" data-v="board"><svg width="22" height="22"><use href="#i-users"/></svg>Board</a>
 </nav>
 
@@ -617,6 +696,25 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
   <div class="foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Add member</button></div>
 </form></dialog>
 
+<dialog id="dBudget"><form id="fBud" method="dialog">
+  <h2 id="dBudH">Add entry</h2>
+  <div class="row2">
+    <div class="field"><label for="bKind">Type</label><select class="in" id="bKind"><option value="out">Money out</option><option value="in">Money in</option></select></div>
+    <div class="field"><label for="bAmt">Amount ($)</label><input class="in" id="bAmt" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" required placeholder="0.00"></div>
+  </div>
+  <div class="field"><label for="bWhat">What for</label><input class="in" id="bWhat" required maxlength="120" placeholder="Pizza for Big Littles"></div>
+  <div class="row2">
+    <div class="field"><label for="bDate">Date</label><input class="in" id="bDate" type="date" required></div>
+    <div class="field"><label for="bCat">Category</label><select class="in" id="bCat"></select></div>
+  </div>
+  <div class="field"><label for="bEvent">Event</label><select class="in" id="bEvent"></select></div>
+  <div class="row2">
+    <div class="field"><label for="bWho" id="bWhoL">Who paid</label><select class="in" id="bWho"></select></div>
+    <div class="field"><label for="bStatus">Status</label><select class="in" id="bStatus"><option value="paid">Done</option><option value="pending">Pending</option></select></div>
+  </div>
+  <div class="foot"><button type="button" class="btn danger left" id="bDel" hidden>Delete</button><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="bSave">Add entry</button></div>
+</form></dialog>
+
 <dialog id="dProspect"><form id="fPro" method="dialog">
   <h2 id="dProH">Add prospect</h2>
   <div class="field"><label for="pName">Name</label><input class="in" id="pName" required maxlength="80"></div>
@@ -635,7 +733,7 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
 
 <dialog id="dDetail" class="detail"><form method="dialog" id="fDetail">
   <div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1"><span class="pill" id="xKind"></span><h2 id="xName" style="margin-top:8px"></h2></div></div>
-  <div class="meta"><div><svg width="16" height="16"><use href="#i-cal"/></svg><span id="xWhen"></span></div><div id="xWhereRow"><svg width="16" height="16"><use href="#i-pin"/></svg><span id="xWhere"></span></div><div id="xNoteRow"><svg width="16" height="16"><use href="#i-meet"/></svg><span id="xNote"></span></div><div id="xOwnerRow"><svg width="16" height="16"><use href="#i-users"/></svg><span id="xOwner"></span></div></div>
+  <div class="meta"><div><svg width="16" height="16"><use href="#i-cal"/></svg><span id="xWhen"></span></div><div id="xWhereRow"><svg width="16" height="16"><use href="#i-pin"/></svg><span id="xWhere"></span></div><div id="xNoteRow"><svg width="16" height="16"><use href="#i-meet"/></svg><span id="xNote"></span></div><div id="xOwnerRow"><svg width="16" height="16"><use href="#i-users"/></svg><span id="xPlanner"></span></div></div>
   <div class="sect" id="xCheck"><div class="ckhead"><b>Planning checklist</b><span class="pill" id="xCkCount"></span></div>
     <ul class="ck" id="xCkList"></ul>
     <div><button type="button" class="btn sm" id="xCkTpl">Add the standard steps</button></div>
@@ -699,12 +797,12 @@ const TODAY=iso(new Date());
 const FIRST='2027-01-19',TIME='7:15 to 8:15 PM',PLACE='Etz Chayim';
 const nextMeeting=from=>{let m=FIRST;while(m<from)m=addDays(m,14);return m};
 const NEXT=nextMeeting(TODAY);
-const COLS=['members','tasks','agenda','checkins','events','notes','rsvps','checklist','news','prospects'];
+const COLS=['members','tasks','agenda','checkins','events','notes','rsvps','checklist','news','prospects','budget','goals','handbook'];
 const COLORS=['#2952cc','#0e7c66','#b54708','#7a2e98','#c4320a','#155eef','#087443','#a15c07','#6941c6','#c11574'];
-const emptyS=()=>({members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[],rsvps:[],checklist:[],news:[],prospects:[]});
+const emptyS=()=>({members:[],tasks:[],agenda:[],checkins:[],events:[],notes:[],rsvps:[],checklist:[],news:[],prospects:[],budget:[],goals:[],handbook:[]});
 let S=emptyS();
 let SHEET='',APPURL='',calM=TODAY.slice(0,7),calSel=TODAY,eMode='month';
-let nwAll=false,pf='all',pq='',proEditing=null,nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
+let roleSel='',hbRole='',bf='all',budEditing=null,nwAll=false,pf='all',pq='',proEditing=null,nFilled='',nDirty=false,nTimer=0,loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return ''};
 let me='',auth={name:ls('siwi-name'),pin:ls('siwi-pin')};
 const signedIn=()=>!!(auth.name&&auth.pin);
@@ -945,7 +1043,7 @@ function openDetail(key){
   $('#xWhen').textContent=fmt(it.date,{weekday:'long',month:'long',day:'numeric',year:'numeric'})+(m?', '+TIME:', all day');
   $('#xWhere').textContent=m?PLACE:'';$('#xWhereRow').hidden=!m;
   $('#xNote').textContent=it.note;$('#xNoteRow').hidden=!it.note;
-  $('#xOwner').textContent=it.owner?'Planner: '+it.owner:'';$('#xOwnerRow').hidden=!it.owner;
+  $('#xPlanner').textContent=it.owner?'Planner: '+it.owner:'';$('#xOwnerRow').hidden=!it.owner;
   $('#xLinks').innerHTML=calLinks(it,false);
   $('#xSeries').hidden=!m;$('#xSeriesLinks').innerHTML=m?calLinks(it,true):'';
   $('#xDel').hidden=m;$('#xDel').dataset.key=key;
@@ -1092,13 +1190,129 @@ $('#pDel').addEventListener('click',()=>{const p=S.prospects.find(x=>x.id===proE
 $('#pStages').addEventListener('click',e=>{const b=e.target.closest('[data-pf]');if(!b)return;pf=b.dataset.pf;renderProspects()});
 $('#pSearch').addEventListener('input',e=>{pq=e.target.value.trim().toLowerCase();renderProspects()});
 
-function render(){renderShell();renderHome();renderNews();renderTasks();renderMeetings();renderEvents();renderProspects();renderMembers();if($('#dDetail').open&&ckEvent)renderChecklist()}
+// budget
+const CATS=['Dues','Fundraising','Donation','Food','Supplies','Venue','Transport','Programming','Starting balance','Other'];
+const money=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:Number.isInteger(Math.abs(n))?0:2,maximumFractionDigits:2});
+const amtOf=b=>{const n=Math.round(parseFloat(String(b.amount||'').replace(/[$,\s]/g,''))*100)/100;return isFinite(n)&&n>0?n:0};
+const evName=id=>{const e=S.events.find(x=>x.id===id);return e?e.name:''};
+function budgetRow(b){
+  const a=amtOf(b),inn=b.kind==='in',ev=evName(b.event);
+  const bits=[okDate(b.date)?esc(fmt(b.date,{month:'short',day:'numeric'})):'',b.category?esc(b.category):'',ev?esc(ev):'',b.who?(inn?'collected by ':'paid by ')+esc(b.who):''].filter(Boolean);
+  return '<li data-id="'+esc(b.id)+'"><span class="av none" style="background:var('+(inn?'--okBg':'--panel2')+');color:var('+(inn?'--ok':'--mut')+')">'+(inn?'+':'&minus;')+'</span>'
+    +'<div class="body"><button type="button" class="title" data-act="bedit">'+esc(b.what||'Entry')+'</button><div class="sub">'+bits.join(' · ')+'</div></div>'
+    +'<div class="ctl"><span class="amt '+(inn?'in':'out')+'">'+(inn?'+':'&minus;')+esc(money(a))+'</span>'
+    +'<select class="in sm" data-f="status" aria-label="Status"><option value="paid"'+(b.status!=='pending'?' selected':'')+'>Done</option><option value="pending"'+(b.status==='pending'?' selected':'')+'>Pending</option></select>'
+    +'<button class="del" type="button" data-act="del" aria-label="Delete entry">'+ic('trash')+'</button></div></li>';
+}
+function renderBudget(){
+  const B=S.budget,sum=f=>Math.round(B.filter(f).reduce((s,b)=>s+amtOf(b),0)*100)/100;
+  const paidIn=sum(b=>b.kind==='in'&&b.status!=='pending'),paidOut=sum(b=>b.kind!=='in'&&b.status!=='pending');
+  const penIn=sum(b=>b.kind==='in'&&b.status==='pending'),penOut=sum(b=>b.kind!=='in'&&b.status==='pending');
+  const bal=Math.round((paidIn-paidOut)*100)/100;
+  const k=(label,val,small,cls)=>'<div class="card kpi"><span>'+label+'</span><b'+(cls?' class="'+cls+'"':'')+'>'+esc(val)+'</b><small>'+esc(small)+'</small></div>';
+  $('#bKpis').innerHTML=k('Balance',money(bal),'money in minus money out',bal<0?'neg':'')
+    +k('Money in',money(paidIn),B.filter(b=>b.kind==='in').length+' entries')
+    +k('Money out',money(paidOut),B.filter(b=>b.kind!=='in').length+' entries')
+    +k('Pending',money(penIn-penOut),penIn||penOut?money(penIn)+' to come in, '+money(penOut)+' to pay':'nothing pending');
+  $('#budSub').textContent=B.length?'Balance '+money(bal)+(penIn||penOut?' · '+money(penIn-penOut)+' pending':''):'Money the chapter takes in and spends';
+  if(!loaded){$('#bList').innerHTML=skel(3);return}
+  // by event
+  const byEv={};B.forEach(b=>{if(!b.event||!evName(b.event))return;const x=byEv[b.event]=byEv[b.event]||{in:0,out:0};x[b.kind==='in'?'in':'out']+=amtOf(b)});
+  const evs=Object.keys(byEv).map(id=>Object.assign({id},byEv[id],{e:S.events.find(x=>x.id===id)})).sort((a,b)=>String(b.e.date).localeCompare(String(a.e.date)));
+  $('#bEvCard').hidden=!evs.length;
+  put($('#bEvents'),evs.map(x=>'<li><span class="av none">'+ic('cal',14)+'</span><div class="body"><div class="title">'+esc(x.e.name)+'</div><div class="sub">'+(okDate(x.e.date)?esc(fmt(x.e.date,{month:'short',day:'numeric',year:'numeric'})):'')+'</div></div><div class="nums"><span>In <b>'+esc(money(x.in))+'</b></span><span>Out <b>'+esc(money(x.out))+'</b></span><span>Net <b style="color:var('+(x.in-x.out<0?'--bad':'--ok')+')">'+esc(money(Math.round((x.in-x.out)*100)/100))+'</b></span></div></li>').join(''));
+  let L=B.slice();
+  if(bf==='in')L=L.filter(b=>b.kind==='in');else if(bf==='out')L=L.filter(b=>b.kind!=='in');else if(bf==='pending')L=L.filter(b=>b.status==='pending');
+  L.sort((a,b)=>String(b.date).localeCompare(String(a.date))||(+b.at||0)-(+a.at||0));
+  put($('#bList'),L.length?L.map(budgetRow).join(''):B.length?empty('Nothing here','Try another filter.'):empty('No entries yet','Add dues, fundraising and what the chapter spends. To start from what the chapter has now, add it as money in with the category Starting balance.'));
+}
+function budgetDialog(b){
+  budEditing=b?b.id:null;
+  $('#dBudH').textContent=b?'Edit entry':'Add entry';$('#bSave').textContent=b?'Save changes':'Add entry';
+  $('#bKind').value=b&&b.kind==='in'?'in':'out';$('#bAmt').value=b?amtOf(b)||'':'';$('#bWhat').value=b?b.what||'':'';$('#bDate').value=b&&okDate(b.date)?b.date:TODAY;
+  $('#bCat').innerHTML=CATS.map(c=>'<option'+(b&&b.category===c?' selected':'')+'>'+esc(c)+'</option>').join('');if(!b)$('#bCat').value='Other';
+  const evs=S.events.filter(e=>e.type!=='blackout').sort((x,y)=>String(y.date).localeCompare(String(x.date)));
+  $('#bEvent').innerHTML='<option value="">No event</option>'+evs.map(e=>'<option value="'+esc(e.id)+'"'+(b&&b.event===e.id?' selected':'')+'>'+esc(e.name)+(okDate(e.date)?' ('+esc(fmt(e.date,{month:'short',day:'numeric'}))+')':'')+'</option>').join('');
+  $('#bWho').innerHTML=ownerOpts(b?b.who:'','No one');$('#bStatus').value=b&&b.status==='pending'?'pending':'paid';
+  $('#bWhoL').textContent=$('#bKind').value==='in'?'Who collected it':'Who paid';$('#bDel').hidden=!b;
+  openDlg($('#dBudget'));setTimeout(()=>$('#bAmt').focus(),30);
+}
+$('#bKind').addEventListener('change',()=>{$('#bWhoL').textContent=$('#bKind').value==='in'?'Who collected it':'Who paid'});
+$('#fBud').addEventListener('submit',e=>{e.preventDefault();
+  const a=Math.round(parseFloat($('#bAmt').value)*100)/100,w=$('#bWhat').value.trim();
+  if(!(a>0)){toast('Enter an amount above $0.');return}if(!w)return;
+  const f={kind:$('#bKind').value,amount:a.toFixed(2),what:w,date:okDate($('#bDate').value)?$('#bDate').value:TODAY,category:$('#bCat').value,event:$('#bEvent').value,who:$('#bWho').value,status:$('#bStatus').value};
+  if(budEditing){db.update('budget',budEditing,f);toast('Saved.')}else{db.add('budget',Object.assign(f,{by:me,at:Date.now()}));toast((f.kind==='in'?'Added ':'Added ')+money(a)+(f.kind==='in'?' in.':' out.'))}
+  closeDlg($('#dBudget'))});
+$('#bDel').addEventListener('click',()=>{const b=S.budget.find(x=>x.id===budEditing);closeDlg($('#dBudget'));if(b)removeItem('budget',b)});
+$('#bFilter').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bf=b.dataset.bf;$$('#bFilter button').forEach(x=>x.classList.toggle('on',x===b));renderBudget()});
+
+// roles
+// High board roles can open every role's page. Anyone with another role (a chair, say) sees only their own.
+const HIGH=['godol','sgan','moreh','mazkir','gizbor','shaliach','shomer','kohengadol','kohengodol','cohengadol','cohengodol','hazzan','chazzan'];
+const rkey=r=>String(r||'').toLowerCase().replace(/[^a-z]/g,'');
+const roleList=()=>{const seen={},out=[];members().forEach(m=>{const r=String(m.role||'').trim();if(r&&!seen[rkey(r)]){seen[rkey(r)]=1;out.push(r)}});return out};
+const holders=r=>members().filter(m=>rkey(m.role)===rkey(r)).map(m=>String(m.name||''));
+const myRole=()=>{const m=members().find(x=>nkey(x.name)===nkey(me));return m?String(m.role||'').trim():''};
+const isHigh=()=>HIGH.includes(rkey(myRole()));
+const goalDone=g=>g.done===true||g.done==='yes';
+function rolePanel(r){
+  const k=rkey(r),link=(v,l)=>'<a href="#" class="btn sm" data-v="'+v+'">'+l+'</a>';
+  const stats=a=>'<div class="rstats">'+a.map(([l,v])=>'<div><span>'+esc(l)+'</span><b>'+esc(v)+'</b></div>').join('')+'</div>';
+  const head=(t,p)=>'<header><h2>'+esc(t)+'</h2>'+(p?'<span class="pill">'+esc(p)+'</span>':'')+'</header>';
+  const upcoming=S.events.filter(e=>e.type!=='blackout'&&okDate(e.date)&&e.date>=TODAY).sort((a,b)=>a.date<b.date?-1:1);
+  const evRows=L=>L.length?L.map(e=>{const ck=S.checklist.filter(c=>c.event===e.id),dn=ck.filter(c=>c.done===true||c.done==='yes').length;
+      return '<li><span class="av none">'+ic('cal',14)+'</span><div class="body"><div class="title">'+esc(e.name)+'</div><div class="sub">'+esc(fmt(e.date,{weekday:'short',month:'short',day:'numeric'}))+(e.owner?' · '+esc(e.owner)+' planning':'')+(ck.length?' · checklist '+dn+'/'+ck.length:'')+'</div></div>'+(e.owner?'':'<div class="ctl"><span class="pill warn">No planner</span></div>')+'</li>'}).join(''):empty('No upcoming events','');
+  if(k==='godol'){
+    const rows=members().map(m=>{const t=S.tasks.filter(x=>open(x)&&nkey(x.owner)===nkey(m.name)),late=t.filter(x=>okDate(x.due)&&x.due<TODAY).length,ci=S.checkins.some(c=>c.cycle===NEXT&&nkey(c.name)===nkey(m.name));
+      return '<li>'+av(m.name)+'<div class="body"><div class="title">'+esc(m.name)+'</div><div class="sub">'+esc(m.role||'')+' · '+t.length+' open'+(late?', '+late+' overdue':'')+'</div></div><div class="ctl">'+(late?'<span class="pill warn">'+late+' late</span>':'')+'<span class="pill'+(ci?' st-joined':'')+'">'+(ci?'Checked in':'No check-in')+'</span></div></li>'}).join('');
+    return head('Board at a glance','For '+fmt(NEXT,{month:'short',day:'numeric'}))+'<ul class="rows">'+rows+'</ul>'+'<div class="rlinks">'+link('meetings','Meetings')+link('tasks','All tasks')+'</div>';
+  }
+  if(k==='sgan')return head('Upcoming programs',upcoming.length+' coming up')+'<ul class="rows">'+evRows(upcoming.slice(0,6))+'</ul><div class="rlinks">'+link('events','Calendar')+'</div>';
+  if(k==='moreh'){const P=S.prospects,c=s=>P.filter(p=>stageOf(p)===s).length;
+    return head('Membership')+stats([['Prospects',P.length],['Need a follow-up',P.filter(needsFollow).length],['Joined',c('joined')]])+'<div class="rlinks">'+link('prospects','Open prospects')+'</div>'}
+  if(k==='gizbor'){const B=S.budget,sm=f=>Math.round(B.filter(f).reduce((s,b)=>s+amtOf(b),0)*100)/100,bal=sm(b=>b.kind==='in'&&b.status!=='pending')-sm(b=>b.kind!=='in'&&b.status!=='pending');
+    return head('Chapter money')+stats([['Balance',money(Math.round(bal*100)/100)],['To come in',money(sm(b=>b.kind==='in'&&b.status==='pending'))],['To pay',money(sm(b=>b.kind!=='in'&&b.status==='pending'))]])+'<div class="rlinks">'+link('budget','Open budget')+'</div>'}
+  if(k==='mazkir'){const last=S.news.slice().sort((a,b)=>(b.at||0)-(a.at||0))[0],past=[...new Set(S.notes.map(n=>n.meeting))].filter(m=>okDate(m)&&m<=TODAY).sort().pop();
+    return head('Minutes and updates')+stats([['Next meeting',fmt(NEXT,{month:'short',day:'numeric'})],['Last minutes',past?fmt(past,{month:'short',day:'numeric'}):'None yet'],['Announcements',S.news.length]])
+      +(last?'<ul class="rows"><li>'+av(last.by)+'<div class="body"><div class="title">Latest announcement</div><div class="sub">'+esc(String(last.text).slice(0,120))+'</div></div></li></ul>':'')+'<div class="rlinks">'+link('meetings','Meeting notes')+link('home','Post an announcement')+'</div>'}
+  const hs=holders(r),mine=upcoming.filter(e=>hs.some(h=>nkey(h)===nkey(e.owner)));
+  return head('Events you are planning',mine.length?String(mine.length):'')+'<ul class="rows">'+(mine.length?evRows(mine):empty('Nothing on the calendar yet','Events where '+(hs[0]||'this role')+' is the planner show up here.'))+'</ul><div class="rlinks">'+link('events','Calendar')+'</div>';
+}
+function renderRoles(){
+  const roles=roleList(),mr=myRole(),hi=isHigh();
+  if(!roleSel||!roles.some(r=>rkey(r)===rkey(roleSel))||(!hi&&rkey(roleSel)!==rkey(mr)))roleSel=mr||(hi?roles[0]:'')||'';
+  const vis=hi?roles:roles.filter(r=>rkey(r)===rkey(mr));
+  $('#rChips').hidden=vis.length<2;
+  $('#rChips').innerHTML=vis.map(r=>'<button type="button" class="rchip'+(rkey(r)===rkey(roleSel)?' on':'')+'" data-role="'+esc(r)+'" role="tab" aria-selected="'+(rkey(r)===rkey(roleSel))+'">'+esc(r)+(rkey(r)===rkey(mr)?'<small>you</small>':'')+'</button>').join('');
+  if(!roleSel){$('#rTitle').textContent='My role';$('#rSub').textContent='Your role on the members list sets what shows here.';$('#rPanel').innerHTML='<ul class="rows">'+empty('No role yet','Ask the Godol to add your role on the Board tab.')+'</ul>';['#rTasks','#rGoals'].forEach(s=>$(s).innerHTML='');return}
+  const hs=holders(roleSel);
+  $('#rTitle').textContent=roleSel;
+  $('#rSub').textContent=(hs.length?hs.join(' and '):'No one yet')+(rkey(roleSel)===rkey(mr)?' · your role':'');
+  $('#rPanel').innerHTML=loaded?rolePanel(roleSel):'<ul class="rows">'+skel(2)+'</ul>';
+  const T=S.tasks.filter(t=>open(t)&&hs.some(h=>nkey(h)===nkey(t.owner))).sort(taskSort);
+  $('#rTaskN').textContent=T.length;
+  put($('#rTasks'),!loaded?skel(2):T.length?T.map(taskRow).join(''):empty('No open tasks',''));
+  const G=S.goals.filter(g=>rkey(g.role)===rkey(roleSel)).sort((a,b)=>(goalDone(a)-goalDone(b))||(+a.at||0)-(+b.at||0));
+  $('#rGoalN').textContent=G.filter(goalDone).length+'/'+G.length;
+  put($('#rGoals'),!loaded?skel(2):G.length?G.map(g=>'<li class="'+(goalDone(g)?'done':'')+'" data-id="'+esc(g.id)+'"><input type="checkbox" class="chk" data-f="done" aria-label="Goal done"'+(goalDone(g)?' checked':'')+'><div class="body"><div class="t">'+esc(g.text)+'</div></div><div class="ctl"><button class="del" type="button" data-act="del" aria-label="Delete goal">'+ic('trash')+'</button></div></li>').join(''):empty('No goals yet','Add two or three things this role wants to get done this term.'));
+  const hb=S.handbook.find(h=>rkey(h.role)===rkey(roleSel));
+  if(hbRole!==rkey(roleSel)||!$('#hbText').matches(':focus')&&$('#hbSave').disabled){$('#hbText').value=hb?hb.text:'';$('#hbSave').disabled=true;hbRole=rkey(roleSel)}
+  $('#hbMeta').textContent=hb&&hb.by?'Last saved by '+hb.by+(hb.at?' '+ago(+hb.at):''):'Kept for whoever has this role next';
+}
+$('#rChips').addEventListener('click',e=>{const b=e.target.closest('[data-role]');if(!b)return;roleSel=b.dataset.role;renderRoles()});
+$('#fGoal').addEventListener('submit',e=>{e.preventDefault();const t=$('#gText').value.trim();if(!t||!roleSel)return;db.add('goals',{role:roleSel,text:t,done:'',by:me,at:Date.now()});$('#gText').value=''});
+$('#hbText').addEventListener('input',()=>{$('#hbSave').disabled=false});
+$('#hbSave').addEventListener('click',()=>{if(!roleSel)return;db.set('handbook','hb_'+rkey(roleSel),{role:roleSel,text:$('#hbText').value,by:me,at:Date.now()});$('#hbSave').disabled=true;toast('Handoff notes saved.')});
+
+function render(){renderShell();renderHome();renderNews();renderTasks();renderMeetings();renderEvents();renderProspects();renderBudget();renderRoles();renderMembers();if($('#dDetail').open&&ckEvent)renderChecklist()}
 
 // navigation
 function show(v){
-  view=['home','tasks','meetings','events','prospects','board'].includes(v)?v:'home';
+  view=['home','tasks','meetings','events','prospects','budget','roles','board'].includes(v)?v:'home';
   $$('main section').forEach(s=>s.hidden=s.id!=='v-'+view);
-  $$('#nav a,#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+  $$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+  $$('#tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.v===view||(a.dataset.v==='roles'&&(view==='prospects'||view==='budget'))));
 }
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-v],button[data-go]');if(!a||a.closest('#gate'))return;e.preventDefault();show(a.dataset.v||a.dataset.go);scrollTo(0,0);document.getElementById('main').scrollTop=0});
 document.addEventListener('click',e=>{if(e.target.closest('[data-act=signout]'))signOut('')});
@@ -1153,7 +1367,7 @@ $('#fCi').addEventListener('submit',async e=>{e.preventDefault();
 function removeItem(c,item){
   if(c==='members'&&nkey(item.name)===nkey(me)){toast('You can\'t remove yourself from the board.');return}
   const data=Object.assign({},item);delete data.id;undo={c,id:item.id,data};
-  toast(c==='members'?item.name+' removed.':c==='tasks'?'Task deleted.':c==='events'?'Event deleted.':c==='checklist'?'Step deleted.':c==='news'?'Announcement deleted.':c==='prospects'?item.name+' removed.':'Item deleted.',true);db.del(c,item.id);
+  toast(c==='members'?item.name+' removed.':c==='tasks'?'Task deleted.':c==='events'?'Event deleted.':c==='checklist'?'Step deleted.':c==='news'?'Announcement deleted.':c==='prospects'?item.name+' removed.':c==='budget'?'Entry deleted.':c==='goals'?'Goal deleted.':'Item deleted.',true);db.del(c,item.id);
 }
 $('#main').addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
@@ -1162,6 +1376,7 @@ $('#main').addEventListener('click',e=>{
   if(a==='newEvent'){$('#eOwner').innerHTML=ownerOpts('','No planner yet');openDlg($('#dEvent'));return}
   if(a==='newMember'){openDlg($('#dMember'));return}
   if(a==='newProspect'){prospectDialog(null);return}
+  if(a==='newBudget'){budgetDialog(null);return}
   if(a==='detail'){openDetail(b.dataset.key);return}
   if(a==='calPrev'||a==='calNext'){const y=+calM.slice(0,4),m=+calM.slice(5,7)-1+(a==='calNext'?1:-1);const d=new Date(y,m,1);calM=iso(d).slice(0,7);calSel=calM===TODAY.slice(0,7)?TODAY:iso(d);renderCal();return}
   if(a==='calToday'){calM=TODAY.slice(0,7);calSel=TODAY;renderCal();return}
@@ -1170,6 +1385,7 @@ $('#main').addEventListener('click',e=>{
   const c=col.dataset.col,id=li.dataset.id,item=S[c].find(x=>x.id===id);if(!item)return;
   if(a==='edit'){taskDialog(item);return}
   if(a==='pedit'){prospectDialog(item);return}
+  if(a==='bedit'){budgetDialog(item);return}
   if(a==='pcontact'){const st=stageOf(item);db.update('prospects',id,{last:TODAY,status:st==='new'?'contacted':st});toast('Logged. '+String(item.name).split(' ')[0]+' was reached out to today.');return}
   if(a==='pcame'){const st=stageOf(item);db.update('prospects',id,{events:String((+item.events||0)+1),last:TODAY,status:st==='new'||st==='contacted'?'attended':st});toast('Logged. '+String(item.name).split(' ')[0]+' came to an event.');return}
   if(a==='toggle'){db.update('tasks',id,{status:b.checked?'done':'todo'});if(b.checked)toast('Nice. Task marked done.');return}
@@ -1189,7 +1405,7 @@ $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').
 show('home');render();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='15';
+const BUILD='16';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
