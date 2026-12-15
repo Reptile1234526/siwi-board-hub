@@ -92,6 +92,12 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
 @keyframes swr{from{opacity:.3;transform:translateX(-24px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.calgrid.swl,.calgrid.swr{animation:none}}
 
+/* embedded event sheet */
+.sheetcard{padding:0;overflow:hidden}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+#sheetFrame{display:block;width:100%;height:70vh;min-height:420px;border:0;background:#fff}
+.sheetnone{padding:18px;color:var(--mut);margin:0}
+
 /* page header */
 .ph{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:20px}
 .ph .t{flex:1 1 260px}
@@ -434,7 +440,7 @@ dialog .foot .left{margin-right:auto}
         <div class="ph">
           <div class="t"><h1>Calendar</h1><p>Chapter events, board meetings and blackout dates</p></div>
           <div class="acts">
-            <div class="seg" id="eMode" role="group" aria-label="View"><button type="button" data-m="month" class="on">Month</button><button type="button" data-m="list">List</button></div>
+            <div class="seg" id="eMode" role="group" aria-label="View"><button type="button" data-m="month" class="on">Month</button><button type="button" data-m="list">List</button><button type="button" data-m="sheet">Sheet</button></div>
             <button type="button" class="btn pri" data-act="newEvent"><svg width="16" height="16"><use href="#i-plus"/></svg>Add event</button>
           </div>
         </div>
@@ -448,6 +454,13 @@ dialog .foot .left{margin-right:auto}
           </div>
           <div class="calgrid" id="calGrid"></div>
           <div class="dayp" id="dayPanel"></div>
+        </div>
+        <div id="sheetBox" hidden>
+          <div class="card sheetcard">
+            <div class="sheethead"><b>Event sheet</b><a class="btn sm" id="sheetOpen" target="_blank" rel="noopener">Open in Sheets</a></div>
+            <iframe id="sheetFrame" title="Event sheet"></iframe>
+            <p class="sheetnone" id="sheetNone" hidden>The event sheet isn't set up yet.</p>
+          </div>
         </div>
         <div id="listBox" hidden>
           <div class="card"><ul class="rows" id="eList" data-col="events"></ul></div>
@@ -575,7 +588,7 @@ const NEXT=nextMeeting(TODAY);
 const COLS=['members','tasks','agenda','checkins','events'];
 const COLORS=['#2952cc','#0e7c66','#b54708','#7a2e98','#c4320a','#155eef','#087443','#a15c07','#6941c6','#c11574'];
 let S={members:[],tasks:[],agenda:[],checkins:[],events:[]};
-let APPURL='',calM=TODAY.slice(0,7),calSel=TODAY,eMode='month';
+let SHEET='',APPURL='',calM=TODAY.slice(0,7),calSel=TODAY,eMode='month';
 let loaded=false,cur=NEXT,tf='open',tq='',undo=null,filled='',toastT=0,busy=0,editing=null,view='home';
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return ''};
 let me='',auth={name:ls('siwi-name'),pin:ls('siwi-pin')};
@@ -605,7 +618,7 @@ function failMsg(e){
 }
 async function refresh(){
   if(!signedIn()){gate('');return}
-  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');S=norm(d);loaded=true;$('#gate').hidden=true;note('');render()}
+  try{const d=await call('getAll',auth);if(busy)return;me=d.me||auth.name;APPURL=String(d.url||'');SHEET=/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]+\//.test(d.eventSheet||'')?String(d.eventSheet):'';S=norm(d);loaded=true;$('#gate').hidden=true;note('');render()}
   catch(e){if(!failMsg(e))note("The board's data can't be reached right now. It will try again in a few seconds.")}
 }
 async function save(local,fn,...a){
@@ -827,7 +840,8 @@ function renderCal(){
   $('#dayPanel').innerHTML=panel;
 }
 function renderEvents(){
-  $('#calCard').hidden=eMode!=='month';$('#listBox').hidden=eMode!=='list';
+  $('#calCard').hidden=eMode!=='month';$('#listBox').hidden=eMode!=='list';$('#sheetBox').hidden=eMode!=='sheet';
+  if(eMode==='sheet'){const f=$('#sheetFrame');$('#sheetNone').hidden=!!SHEET;f.hidden=!SHEET;$('#sheetOpen').hidden=!SHEET;if(SHEET&&f.getAttribute('src')!==SHEET){f.src=SHEET;$('#sheetOpen').href=SHEET.replace('?rm=minimal','')}}
   renderCal();
   if(!loaded){$('#eList').innerHTML=skel(4);return}
   const L=S.events.filter(e=>okDate(e.date)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
@@ -936,13 +950,13 @@ $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').
 show('home');render();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='11';
+const BUILD='12';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
 // and nothing can be drawn below that. When it does, the tab bar drops its extra bottom
 // space and takes the color of the strip below, so it reads as reaching the bottom.
-function fitGap(){let g=0;const sa=matchMedia('(display-mode:standalone)').matches||navigator.standalone;if(sa&&innerHeight>innerWidth){g=Math.max(screen.height,screen.width)-innerHeight;if(g<0||g>90)g=0}document.documentElement.classList.toggle('gapfix',g>0)}
+function fitGap(){let g=0;const sa=(window.matchMedia&&matchMedia('(display-mode:standalone)').matches)||navigator.standalone;if(sa&&innerHeight>innerWidth){g=Math.max(screen.height,screen.width)-innerHeight;if(g<0||g>90)g=0}document.documentElement.classList.toggle('gapfix',g>0)}
 fitGap();addEventListener('resize',fitGap);addEventListener('orientationchange',()=>setTimeout(fitGap,300));
 async function checkUpdate(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==BUILD&&new URLSearchParams(location.search).get('v')!==v)location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
