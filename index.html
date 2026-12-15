@@ -76,14 +76,18 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
   html,body{height:100%;overflow:hidden;overscroll-behavior:none}
   .app{display:block;height:100vh;height:100dvh}
   .app>div{display:flex;flex-direction:column;height:100%;min-height:0}
-  .topbar{display:flex;flex:none;align-items:center;gap:10px;position:relative;z-index:6;background:var(--brand);color:#fff;padding:10px 14px;padding-top:max(10px,calc(env(safe-area-inset-top) + 6px))}
+  .topbar{display:none}
+  .btn.mobonly{display:inline-flex}
   .topbar .mark{width:30px;height:30px;font-size:13px;border-radius:8px}
   .topbar b{flex:1;font-size:15px}
-  .main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px 14px 96px}
+  .main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px 14px 96px;padding-top:max(18px,calc(env(safe-area-inset-top) + 12px))}
   .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .tabbar a{display:grid;justify-items:center;gap:2px;padding:8px 0 7px;font-size:11px;font-weight:500;color:var(--mut);text-decoration:none}
   .tabbar a.on{color:var(--acc)}
 }
+
+/* shown on phones only, where the top bar is gone */
+.mobonly{display:none}
 
 /* page header */
 .ph{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:20px}
@@ -302,7 +306,7 @@ dialog .foot .left{margin-right:auto}
 /* Home screen app on iPhone: iOS lays a blurred bar over the top ~105pt of the screen.
    Keep the header's words and buttons below it; only the navy fill sits under it. */
 @media (display-mode:standalone) and (max-width:820px){
-  .topbar{padding-top:max(112px,calc(env(safe-area-inset-top) + 56px))}
+  .main{padding-top:max(112px,calc(env(safe-area-inset-top) + 56px))}
   .gate .brandside{padding-top:max(112px,calc(env(safe-area-inset-top) + 56px))}
 }
 
@@ -451,7 +455,7 @@ dialog .foot .left{margin-right:auto}
       <section id="v-board" hidden>
         <div class="ph">
           <div class="t"><h1>Board</h1><p id="bSub"></p></div>
-          <div class="acts"><button type="button" class="btn pri" data-act="newMember"><svg width="16" height="16"><use href="#i-plus"/></svg>Add member</button></div>
+          <div class="acts"><button type="button" class="btn mobonly" data-act="signout"><svg width="16" height="16"><use href="#i-out"/></svg>Sign out</button><button type="button" class="btn pri" data-act="newMember"><svg width="16" height="16"><use href="#i-plus"/></svg>Add member</button></div>
         </div>
         <div class="roster" id="mList" data-col="members"></div>
       </section>
