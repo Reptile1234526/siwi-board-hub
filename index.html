@@ -76,7 +76,7 @@ h1,h2,h3{margin:0;letter-spacing:-.01em}
   html,body{height:100%;overflow:hidden;overscroll-behavior:none}
   .app{display:block;height:100vh;height:100dvh}
   .app>div{display:flex;flex-direction:column;height:100%;min-height:0}
-  .topbar{display:flex;flex:none;align-items:center;gap:10px;position:relative;z-index:6;background:var(--brand);color:#fff;padding:10px 14px;padding-top:max(10px,calc(env(safe-area-inset-top) + 6px))}
+  .topbar{display:flex;flex:none;align-items:center;gap:10px;position:relative;z-index:6;background:var(--brand);color:#fff;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
   .topbar .mark{width:30px;height:30px;font-size:13px;border-radius:8px}
   .topbar b{flex:1;font-size:15px}
   .main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:18px 14px 96px}
@@ -302,7 +302,6 @@ dialog .foot .left{margin-right:auto}
 /* Home screen app on iPhone: iOS lays a blurred bar over the top ~105pt of the screen.
    Keep the header's words and buttons below it; only the navy fill sits under it. */
 @media (display-mode:standalone) and (max-width:820px){
-  .topbar{padding-top:max(112px,calc(env(safe-area-inset-top) + 56px))}
   .gate .brandside{padding-top:max(112px,calc(env(safe-area-inset-top) + 56px))}
 }
 
@@ -928,7 +927,7 @@ $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').
 show('home');render();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='6';
+const BUILD='7';
 async function checkUpdate(){try{const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=(await r.text()).trim();if(v&&v!==BUILD&&new URLSearchParams(location.search).get('v')!==v)location.replace(location.pathname+'?v='+encodeURIComponent(v)+location.hash)}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 {refresh();setInterval(()=>{if(!document.hidden&&!busy&&signedIn()&&$('#gate').hidden&&!$$('dialog[open]').length)refresh()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&signedIn())refresh()})}
