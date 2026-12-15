@@ -382,6 +382,8 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
 .gbox{width:min(100%,380px);display:grid;gap:16px}
 .gbox h2{font-size:24px;font-weight:700}
 .gbox .lead{margin:-8px 0 0;color:var(--mut)}
+.gok{background:var(--okBg);color:var(--ok);border-radius:8px;padding:9px 12px;font-size:14px;font-weight:500;margin:0}
+.person .em{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gerr{background:var(--badBg);color:var(--bad);border-radius:8px;padding:9px 12px;font-size:14px;font-weight:500;margin:0}
 .linkbtn{background:none;border:0;color:var(--acc);font-weight:600;padding:4px 0;justify-self:start;font-size:14px}
 @media(max-width:820px){.gate{grid-template-columns:1fr;grid-template-rows:auto 1fr}.gate .brandside{padding:22px 20px;padding-top:max(22px,calc(env(safe-area-inset-top) + 12px))}.gate .brandside h1{font-size:22px;margin-top:16px}.gate .brandside p,.gate .brandside small{display:none}}
@@ -773,6 +775,7 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
       <h2>Sign in</h2>
       <div class="field"><label for="gName">Name</label><input class="in" type="text" id="gName" autocomplete="username" required maxlength="60"></div>
       <div class="field"><label for="gPin">PIN</label><input class="in" type="password" id="gPin" inputmode="numeric" autocomplete="current-password" required maxlength="8"></div>
+      <p class="gok" id="gOk" hidden></p>
       <p class="gerr" id="gErr" hidden></p>
       <button class="btn pri" id="gBtn">Sign in</button>
       <button type="button" class="linkbtn" id="toSetup">First time? Set up your PIN</button>
@@ -797,7 +800,7 @@ dialog.detail{max-height:calc(100dvh - 24px);overflow-y:auto}
     <form id="sForm" class="gbox" hidden>
       <h2>Set up your PIN</h2>
       <div class="field"><label for="sName">Name</label><input class="in" type="text" id="sName" autocomplete="username" required maxlength="60"></div>
-      <div class="field"><label for="sEmail">Email, for task alerts</label><input class="in" type="email" id="sEmail" autocomplete="email" required maxlength="120"></div>
+      <div class="field"><label for="sEmail">Email, for task alerts. We'll send a link to verify it.</label><input class="in" type="email" id="sEmail" autocomplete="email" required maxlength="120"></div>
       <div class="field"><label for="sCode">Board code</label><input class="in" type="password" id="sCode" autocomplete="off" required></div>
       <div class="row2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
         <div class="field"><label for="sPin">New PIN</label><input class="in" type="password" id="sPin" inputmode="numeric" autocomplete="new-password" required maxlength="8" placeholder="4 to 8 digits"></div>
@@ -862,6 +865,8 @@ function failMsg(e){
   if(m.includes('LOCKED')){signOut('Too many tries. Wait 10 minutes, then try again.');return true}
   if(m.includes('NOT_YOURS')){toast('You can only change your own posts.');refresh();return true}
   if(m.includes('NOT_SELF')){toast('You can\'t remove yourself from the board.');refresh();return true}
+  if(m.includes('EMAIL_LOCKED')){toast('That email is verified, so it can\'t be changed here.');refresh();return true}
+  if(m.includes('BAD_EMAIL')){toast('That email doesn\'t look right. Check it and try again.');refresh();return true}
   return false;
 }
 async function refresh(){
@@ -889,7 +894,7 @@ $('#toSetup').addEventListener('click',()=>setupView(''));
 $('#toSignIn').addEventListener('click',()=>gate(''));
 // forgot your PIN
 let fgSent=false;
-const FG_ERR={NOT_ON_BOARD:'That name isn\'t on the board. Check the spelling, or ask Avi.',NO_EMAIL:'The board doesn\'t have an email for you yet. Ask Avi to add it on the Board page, or to reset your PIN.',WAIT:'A code was just sent. Wait a minute before asking for another.',TOO_MANY_CODES:'Too many codes were sent. Try again in an hour.',LOCKED:'Too many tries. Wait 10 minutes, then try again.',BAD_RESET_CODE:'That code isn\'t right. Check the email and try again.',CODE_EXPIRED:'That code has run out. Send a new one.',BAD_PIN_FORMAT:'Your PIN needs to be 4 to 8 digits.'};
+const FG_ERR={NOT_ON_BOARD:'That name isn\'t on the board. Check the spelling, or ask Avi.',NO_EMAIL:'The board doesn\'t have an email for you yet. Ask Avi to add it on the Board page, or to reset your PIN.',NOT_VERIFIED:'Your email isn\'t verified yet, so a code can\'t be sent. Ask Avi to reset your PIN, then verify your email from the Board page.',WAIT:'A code was just sent. Wait a minute before asking for another.',TOO_MANY_CODES:'Too many codes were sent. Try again in an hour.',LOCKED:'Too many tries. Wait 10 minutes, then try again.',BAD_RESET_CODE:'That code isn\'t right. Check the email and try again.',CODE_EXPIRED:'That code has run out. Send a new one.',BAD_PIN_FORMAT:'Your PIN needs to be 4 to 8 digits.'};
 function fgView(sent,msg,lead){$('#gForm').hidden=true;$('#sForm').hidden=true;$('#fgForm').hidden=false;fgSent=sent;
   $('#fgStep2').hidden=!sent;$('#fgName').readOnly=sent;$('#fgResend').hidden=!sent;$('#fgBtn').textContent=sent?'Set new PIN and sign in':'Email me a code';
   if(lead)$('#fgLead').textContent=lead;$('#fgErr').textContent=msg||'';$('#fgErr').hidden=!msg;setTimeout(()=>(sent?$('#fgCode'):$('#fgName')).focus(),50)}
@@ -1163,6 +1168,13 @@ function renderEvents(){
 }
 const hasJoined=n=>JOINED.some(j=>nkey(j)===nkey(n));
 const joinedMark=n=>hasJoined(n)?'<span class="joined" title="Has signed in" aria-label="Has signed in" role="img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>':'';
+function emailLine(m,self){
+  const em=String(m.email||'').trim();
+  if(m.verified&&em)return '<span class="em" title="'+esc(em)+'">'+esc(em)+'</span><span class="pill ok">Verified</span>';
+  const can=self||iAmGodol();
+  const box=can?'<input class="in sm" style="flex:1" type="email" data-f="email" aria-label="Email for '+esc(m.name)+'" placeholder="'+(self?'Add your email':'Add email for task alerts')+'" maxlength="120" value="'+esc(em)+'">':'<span class="em">'+(em?esc(em):'No email yet')+'</span>';
+  return box+(em?(self?'<button class="btn sm" type="button" data-act="verifyme">Verify</button>':'<span class="pill warn">Not verified</span>'):'');
+}
 function renderMembers(){
   const ms=members();
   $('#bSub').textContent=ms.length+(ms.length===1?' member':' members')+(loaded?' · '+ms.filter(m=>hasJoined(m.name)).length+' signed in':'');
@@ -1173,7 +1185,7 @@ function renderMembers(){
     const openN=S.tasks.filter(t=>open(t)&&nkey(t.owner)===nkey(m.name)).length;
     const self=nkey(m.name)===nkey(me);
     return '<div class="card person" data-id="'+esc(m.id)+'"><div class="top">'+av(m.name,'lg')+'<div class="body"><b>'+esc(m.name)+joinedMark(m.name)+(self?' <span class="pill acc">You</span>':'')+'</b><span>'+esc(m.role||'Board member')+'</span></div>'+(self?'':'<button class="del" type="button" data-act="del" aria-label="Remove '+esc(m.name)+' from board">'+ic('trash')+'</button>')+'</div>'
-      +'<div class="meta"><div class="line">'+ic('mail')+'<input class="in sm" style="flex:1" type="email" data-f="email" aria-label="Email for '+esc(m.name)+'" placeholder="Add email for task alerts" maxlength="120" value="'+esc(m.email||'')+'"></div>'
+      +'<div class="meta"><div class="line">'+ic('mail')+emailLine(m,self)+'</div>'
       +'<div class="line">'+ic('check')+openN+(openN===1?' open task':' open tasks')+'</div>'
       +'<div class="line">'+ic('clock')+'<span>'+oo+'</span></div></div>'
       +'<div class="foot"><button class="btn sm" type="button" data-act="oneonone">Log one-on-one today</button></div></div>';
@@ -1472,6 +1484,7 @@ $('#main').addEventListener('click',e=>{
   if(a==='ibuilt'){const d=item.status!=='done';db.update('requests',id,{status:d?'done':''});toast(d?'Marked as built.':'Marked as not built yet.');return}
   if(a==='del')removeItem(c,item);
   if(a==='oneonone'){db.update(c,id,{oneOnOne:TODAY});toast('One-on-one logged for today.')}
+  if(a==='verifyme'){b.disabled=true;call('sendVerifyLink',auth).then(()=>toast('Check '+(item.email||'your email')+' for a link to verify it.')).catch(e=>{const m=String(e&&e.message||e);toast(m.includes('WAIT')?'A link was just sent. Wait a minute before asking for another.':m.includes('ALREADY_VERIFIED')?'Your email is already verified.':'That didn\'t send. Try again.');refresh()}).finally(()=>{b.disabled=false})}
 });
 $('#main').addEventListener('click',e=>{if(e.target.closest('[data-act]'))return;const d=e.target.closest('[data-day]');if(!d)return;calSel=d.dataset.day;if(calSel.slice(0,7)!==calM)calM=calSel.slice(0,7);renderCal()});
 $('#main').addEventListener('keydown',e=>{const d=e.target.closest&&e.target.closest('[data-day]');if(d&&e.target===d&&(e.key==='Enter'||e.key===' ')){e.preventDefault();d.click()}});
@@ -1479,14 +1492,23 @@ $('#eMode').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('#main').addEventListener('change',e=>{
   const f=e.target.dataset.f;if(!f)return;
   const li=e.target.closest('[data-id]'),col=e.target.closest('[data-col]');if(!li||!col)return;
-  db.update(col.dataset.col,li.dataset.id,{[f]:e.target.type==='checkbox'?e.target.checked:e.target.value});
+  const v=e.target.type==='checkbox'?e.target.checked:e.target.value;
+  db.update(col.dataset.col,li.dataset.id,{[f]:v}).then(ok=>{if(ok&&f==='email'&&col.dataset.col==='members'&&String(v).trim()){const it=S.members.find(x=>x.id===li.dataset.id);if(it&&nkey(it.name)===nkey(me))toast('Saved. Check '+String(v).trim()+' for a link to verify it.')}});
 });
 $('#toastBtn').addEventListener('click',()=>{const u=undo;undo=null;$('#toast').hidden=true;if(u)db.set(u.c,u.id,u.data)});
 
 show('home');render();
+// Email verification links land here as ?verify=...
+(async()=>{const q=new URLSearchParams(location.search),t=q.get('verify');if(!t)return;
+  q.delete('verify');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);
+  let msg,good=false;
+  try{const r=await call('verifyEmail',t);good=true;msg='Thanks'+(r&&r.name?', '+String(r.name).split(' ')[0]:'')+'. '+(r&&r.email?r.email:'Your email')+' is verified.'}
+  catch(e){const m=String(e&&e.message||e);msg=m.includes('LINK_EXPIRED')?'That link has run out. Sign in and press Verify on the Board page to get a new one.':m.includes('EMAIL_CHANGED')?'That email was changed after the link was sent. Press Verify on the Board page to get a new link.':'That link has already been used or doesn\'t work. If your email shows Verified on the Board page, you\'re all set.'}
+  if(!signedIn()){const el=good?$('#gOk'):$('#gErr');el.textContent=msg;el.hidden=false}else toast(msg);
+  if(good&&signedIn())refresh()})();
 // Updates: phones keep a saved copy of this page for a while, so check a tiny version file
 // and reload onto the new version as soon as there is one.
-const BUILD='19';
+const BUILD='20';
 // Swipe left or right on the month grid to change months.
 (()=>{const g=$('#calGrid');let x0=null,y0=0;g.addEventListener('touchstart',e=>{if(e.touches.length!==1){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});g.addEventListener('touchend',e=>{if(x0===null)return;const t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;$(dx<0?'[data-act=calNext]':'[data-act=calPrev]').click();g.classList.remove('swl','swr');void g.offsetWidth;g.classList.add(dx<0?'swl':'swr')},{passive:true})})();
 // Home screen app on iPhone: iOS can end the page short of the bottom of the screen,
